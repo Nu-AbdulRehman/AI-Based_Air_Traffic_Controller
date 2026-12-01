@@ -1,77 +1,62 @@
-# Decision Module — Scheduler, Reasoning Agent, Instruction Formatter, Safety Monitor ("the brain")
+# Decision Module: the RL controller ("the brain")
 
-All learned/optimising parts are **designed and trained by the group; no pretrained models or external decision tools.**
-Inputs/outputs: see `01_interfaces.md`. Acts as an **autonomous controller inside the simulation** (`06_simulation.md`): its instructions are applied directly to simulated aircraft. Not an operational system.
+**Updated 1 Dec 2026** (user decision): the controller is **one reinforcement-learning agent**, trained by the group from scratch inside our simulator. The exact rules (rewards, fuel model, observation, actions, masks, training settings) live in `biuld_plan/13_rl_design.md`; this file says what the module is and why. Inputs/outputs: `01_interfaces.md`. Environment: `06_simulation.md`.
 
-**Layering:** Scheduler = *when and in what order do aircraft land?* Reasoning agent = *what is each affected aircraft told to do to achieve that plan safely?* Formatter = turn that into an instruction record + ICAO-style text. Safety monitor = independent veto.
+Acts as an **autonomous controller inside the simulation**: its instructions are applied directly to simulated aircraft. Not an operational system.
 
-**Re-planning:** on every event (flight enters the scene, CV status changes, block clears, instruction completed, aircraft deviates from plan) and at least every 30 s.
+## 1. What it is
+| Part | What it does | Learned? |
+|---|---|---|
+| **RL agent** | Every 15 s of sim time, looks at the traffic, the runway and every aircraft's fuel and emergencies, and picks one instruction per aircraft: keep, speed 170 / 220 / 250 kt, vector +4 NM, hold 1 loop, direct to the FAF, cleared to land, go-around, divert | **Yes**: PPO with a small MLP, trained by trial and error in the simulator |
+| **Masks** (the old safety monitor) | Remove actions that are impossible or break a hard safety rule before the agent picks (never hold a low-fuel, engine-out, fire or medical flight, never clear onto a closed runway, never divert without the fuel to reach the alternate) | No (fixed rules) |
+| **Formatter** | Turns each chosen action into an instruction record and an ICAO-style text line (`PK102, reduce speed to 170 knots`) | No |
+| **Runway status tracker** | Turns camera frames into a per-segment runway status (≥ 3 frames to confirm), shared by every controller | No |
 
-**What it sees:** regression ETAs for flights outside the scene; observed state (position, speed, fuel) for flights inside; CV frame results. **Never `actual_arrival`.**
+**There is no separate scheduler.** The landing order is not planned in advance: it is the result of whom the agent slows, holds, clears or diverts first. "Which flight lands next" is one of the things the agent learns.
 
-## 1. Scheduler agent
-- **Objective:** minimise `Σ priority × delay` (priority e.g. low-fuel = 5, normal = 1).
-- **Constraints:** slot ≥ ETA; wake separation (ICAO matrix, ~2–3 min, larger when small follows heavy); runway occupancy (next landing only after the previous aircraft has vacated); add buffer for wide/`uncertain` P10–P90 bands.
-- **Algorithm:**
-  1. Greedy insertion by earliest ETA, **low-fuel first**.
-  2. Local search: swap neighbours and shift moves; keep a move if cost drops and no rule breaks; repeat to local optimum.
-- **Checks:** exact **MILP** on small instances to measure gap to optimal; **FCFS** is the baseline.
-- **Optional RL (stretch, cut first):** PPO (Stable-Baselines3) in custom Gymnasium `RunwayEnv` choosing the next flight to land.
-- Example: 3 planes, gap 2 min, C low-fuel (priority 5). FCFS cost 11 vs smart order A-C-B cost 3.
+## 2. Why reinforcement learning
+The controller must handle situations that interact: a fire on board during a runway block, a low-fuel flight behind a hydraulic failure that will close the runway after landing, a medical emergency in bunched traffic. Writing a rule for every combination doesn't scale. In RL the agent tries actions in the simulator, is rewarded for safe, timely landings and penalised for crashes, incidents, delay and wasted fuel, and improves over thousands of practice runs.
 
-## 2. Reasoning agent / instruction planner
-**Two triggers:**
-- **A. Runway BLOCKED or UNKNOWN** (from CV). Block confirmed first (>= 3 frames). `blocked_window = detection time + expected clearance time` (debris ~5 min, aircraft ~2 min; from clearance table). Affected flights = those whose slot falls in the window, plus any flight already **cleared to land** (its clearance is cancelled -> go-around). UNKNOWN is treated conservatively (never assume CLEAR).
-- **B. Clear runway, slot later than ETA** (e.g. bunching: PK102 ETA 15:01, slot 15:03 -> 2 min to absorb).
+| Choice | Value | Why |
+|---|---|---|
+| Environment | **Gymnasium** | The standard interface; Stable-Baselines3 trains on it directly |
+| Algorithm | **PPO** (`MaskablePPO`, sb3-contrib) | Stable on discrete actions; the mask support enforces the hard rules |
+| Network | **MLP**, 2 × 256 units | The observation is a fixed-length vector (12 aircraft slots + runway state); a small network trains on a CPU in about an hour |
+| One agent for everything | Order **and** instructions | User decision, 1 Dec |
 
-For every affected flight, score each action and pick the **lowest-cost safe** one:
+## 3. What it sees and decides (details in `13` §5)
+- **Sees:** for up to 12 aircraft in the scene, sorted by expected landing time: position, speed, phase, fuel, the fuel it will need to land, emergency type and deadline. Also the per-segment runway status from the camera, the estimated time until a block clears, runway occupancy, and the regression ETAs of the next arrivals still outside the scene. **Never `actual_arrival`** or any other simulator truth.
+- **Decides:** one of 10 actions per aircraft every 15 s.
+- **Is rewarded for:** safe landings (more for emergencies landed in time). **Penalised for:** crashes, serious incidents, diverts, go-arounds on an open runway, holds, instruction churn, time in the air (weighted by urgency) and flying with too little fuel to land with the reserve. Exact table: `13` §4.3.
 
-| Action | Trigger | Example text | Notes |
-|---|---|---|---|
-| continue | B (no gap) | `PK101, continue approach` | unsafe while blocked |
-| speed_adjust | B | `PK102, reduce speed to 180 knots` | absorbs small gaps; 10 kt steps within limits |
-| vector | B | `PK103, turn left heading 250, for spacing` | path stretch in fixed steps (+2/+4/+6 NM) |
-| hold | A, B | `PK104, hold at HOLDA, expect further clearance 15:05` | ~4 min per loop; **never for low-fuel** |
-| go_around | A | `PK101, go around, runway blocked` | cancels a landing clearance |
-| resequence | A, B | (reaches pilots as speed/vector/hold) | swap with a later flight |
-| divert | A | `PK202, divert to ALTN, runway closed` | safe but very costly |
+## 4. Hard rules (masks, `13` §5.3)
+These replace the old safety monitor. They are applied **before** the agent picks, so the agent can't break them:
+1. Never hold a low-fuel, fuel-emergency, engine-out, fire or medical flight.
+2. No landing clearance unless the runway is open (≥ 3 clear camera frames) and vacated.
+3. No divert unless the alternate is open and reachable with the 5-minute reserve (and, for fire, before its deadline).
+4. A cleared flight whose runway closes must go around (its clearance is cancelled).
 
-**Landing clearance:** `cleared_to_land` is issued on **short final** (default 2 NM, configurable) only if the runway is CLEAR (>= 3 frames) and the previous aircraft has vacated. If a block is confirmed after clearance and before touchdown -> cancel and go around.
+Physically impossible actions (speed change after the FAF, and so on) are masked too. Wake separation and spacing **are not masked**: the agent has to learn them, and violations are penalised. The simulator measures **true** failures independently (`06` §6).
 
-**Low-fuel policy (one level):**
-1. Never put in a holding pattern; first in the order once the block clears.
-2. Delay absorbed by speed reduction or a short vector, timed to arrive as the block is expected to clear.
-3. **Fuel check:** if `fuel_min − (remaining block time + time to land) < fuel margin` (config), it cannot wait -> **divert**, if the alternate is reachable on its fuel.
-4. If not even the alternate is reachable, the run records an unresolvable fuel emergency (the plane turns red if fuel runs out).
+## 5. Training data and evaluation
+- **Training data:** only simulator runs. Traffic comes from real BTS Dec arrival windows (with regression ETAs). Complications (fuel, runway blocks, camera failure, engine failure, fire, medical, hydraulic, …) are added by our scenario generator, which only makes scenarios that some controller could solve.
+- **Curriculum:** clear runway first, then fuel and prediction error, then runway blocks and camera noise, then emergencies (`13` §6).
+- **Held-out test:** 500 fixed seeds never used in training.
+- **Compared against:** a rule-based controller (FCFS order plus priority rules; also the demo fallback), hold-everyone, and a random agent that respects the masks. Also ablations: no rule masks (retrained), no camera, no predictor. See `05`.
 
-**Other rules:** blocked segment matters (threshold/touchdown = full closure; far end = reduced ops, allowed only if the runway rules in config permit, else treat as closed).
-
-**Cost terms:** added delay, fuel/priority risk, knock-on delay for flights behind, action penalty (go-around and divert high). Weights in config JSON.
-
-**Decision tree:** trained on synthetic scenarios (blocked runway, late block after clearance, clear-runway bunching, low-fuel cases) labelled by **exhaustive search** -> fast, explainable choice (yes/no splits like "is fuel low?"). Features: object class, blocked segment, remaining block time, time to threshold, fuel margin, low-fuel flag, cleared flag, weight class, flights behind in the window. To keep exhaustive search tractable: **cap affected flights per decision (e.g. ≤ 5)** and use the discrete parameter steps above. Metrics: tree accuracy vs exhaustive search, and cost regret when they differ.
-
-## 3. Instruction formatter (non-ML)
-Turns each chosen action into an instruction record (`01_interfaces.md`): `flight_id`, `action`, quantified `params`, ICAO-style `text`, `rationale`, `target_slot`, `status`. Values are synthetic and valid only inside the simulation.
-
-## 4. Safety monitor (non-ML referee)
-Hard rules, checked on every plan and every instruction **before** it is applied:
-1. minimum wake separation kept at the threshold,
-2. no landing slot inside the blocked window,
-3. one aircraft on the runway at a time; no `cleared_to_land` unless CLEAR (>= 3 frames) and the runway is vacated,
-4. no low-fuel flight put in a holding pattern,
-5. every instruction within simulator limits (speed range, path steps) and fuel-feasible (does not make the aircraft run out of fuel before its planned landing).
-
-On violation: reject, re-plan, re-check. If no safe option exists, apply the **most conservative safe action** (hold if fuel allows, otherwise go-around or divert), mark it `fallback`, log it, and count it in the metrics. Result goes into `safety_report`.
-
-The simulator separately measures **true** failures (`06_simulation.md`); a non-zero count means the monitor or the predictions let something through.
-
-## Datasets / environments
+## 6. Datasets / environments
 | Source | Use |
 |---|---|
-| BTS arrival streams (regression output CSV, ATL/ORD/DFW) | one airport-day window from the Dec test month = one simulation scenario (ETAs, bands, weight class, priority, actual arrival as truth) |
-| OR-Library Aircraft Landing Problem (airland1–13, Beasley) | scheduler benchmark: 10–500 aircraft with time windows + separation; compare with known optima |
-| Synthetic scenario generator (own) | blocked runway, late block, bunching, low-fuel cases; exhaustive search labels best action; trains the tree / optional RL |
-| ICAO wake categories & separation minima | separation matrix for scheduler and safety monitor |
+| BTS arrival streams (regression output CSV, ATL/ORD/DFW, Dec) | Real traffic windows: ETAs, bands, weight class, priority; actual arrival as simulator truth |
+| Own scenario generator | Complications C1–C16 (`13` §2), seeded, with a solvability check |
+| ICAO wake categories & separation minima | Wake gaps measured at the threshold |
 
-## Metrics
-Total and average delay, holds, go-arounds, diversions, monitor fallbacks, true failures — all vs FCFS and "hold everyone"; tree accuracy and cost regret vs exhaustive search; MILP optimality gap; instruction traceability (every instruction has a logged reason).
+The OR-Library and MILP optimality checks of the previous design are dropped: there is no separate scheduler to benchmark.
+
+## 7. Metrics
+- **Safety:** crashes and serious incidents per 100 flights, by type.
+- **Emergencies:** share landed before their deadline.
+- **Efficiency:** average and total delay; holds, go-arounds and diverts per flight; instructions per flight.
+- **Learning:** learning curves (return, crash rate, delay vs training steps) and mean test return.
+
+All of these are reported vs rule-based, hold-everyone and random, overall and **per complication**. Every instruction has a logged reason (traceability).
