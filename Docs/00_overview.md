@@ -11,6 +11,16 @@
 | `05_evaluation_deployment.md` | Metrics, scenarios, ablation, limits, priority tiers |
 | `06_simulation.md` | Closed-loop simulator, CV-in-the-loop, failures, 3D view, HUD, app, batch runs, "the world" |
 
+**Build docs** (how and when to build the design above; the design docs `01`–`06` are not changed by them):
+
+| File | Contents |
+|---|---|
+| `07_build_plan.md` | Master plan: facts found in the data, implementation decisions, folder layout, setup commands, day-by-day schedule, cut order, risks |
+| `08_build_simulator.md` | Data join, scenario builder, aircraft model, engine, CV adapter, failures, run output |
+| `09_build_decision.md` | Scheduler, reasoning agent (parameter solver, utility, exhaustive search, decision tree), formatter, safety monitor, baselines |
+| `10_build_3d_app.md` | Greyscale low-poly 3D replay, HUD, Streamlit app tabs |
+| `11_acceptance_tests.md` | The 9 scenarios as seeded tests (= demo script) and the other tests |
+
 ## What it is
 Course project: AI2002 Artificial Intelligence, Fall 2026, **Path A (software-based)**. Deadline **6 Dec 2026**.
 
