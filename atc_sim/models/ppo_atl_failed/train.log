@@ -1,0 +1,17 @@
+[stage 0] 300000 steps, 8 envs
+[stage 0] done in 549s
+[stage 0] validation (200 seeds): {'crash_rate': 0.040533860603064756, 'incident_rate': 0.10232328225407811, 'mean_return': -7.088448750000002, 'flights': 2023}
+[stage 0] crash rate 4.053% >= 2 %: rerun with 150000 steps
+[stage 0] validation after rerun: {'crash_rate': 0.043499752842313395, 'incident_rate': 0.07563025210084033, 'mean_return': -6.826079999999999, 'flights': 2023}
+[stage 1] 300000 steps, 8 envs
+[stage 1] done in 766s
+[stage 1] validation (200 seeds): {'crash_rate': 0.0, 'incident_rate': 0.004448838358872961, 'mean_return': -1.8599056666666667, 'flights': 2023}
+[stage 2] 600000 steps, 8 envs
+[stage 2] done in 957s
+[stage 2] validation (200 seeds): {'crash_rate': 0.0, 'incident_rate': 0.011369253583786456, 'mean_return': -1.9939034166666658, 'flights': 2023}
+[stage 3] 800000 steps, 8 envs
+[stage 3] done in 1427s
+[stage 3] validation (200 seeds): {'crash_rate': 0.05190311418685121, 'incident_rate': 0.09144834404349975, 'mean_return': -5.819727666666666, 'flights': 2023}
+[stage 3] crash rate 5.190% >= 2 %: rerun with 400000 steps
+[stage 3] validation after rerun: {'crash_rate': 0.046465645081562035, 'incident_rate': 0.07118141374196738, 'mean_return': -5.065804333333332, 'flights': 2023}
+installed model: best on validation
