@@ -1,0 +1,1802 @@
+{
+ "test_seeds": [
+  950001,
+  950500
+ ],
+ "controllers": {
+  "ppo": {
+   "episodes": 500,
+   "flights": 4917,
+   "crashes": 15,
+   "incidents": 101,
+   "crashes_per_100": 0.3050640634533252,
+   "incidents_per_100": 2.05409802725239,
+   "failures": 116,
+   "emergencies": 500,
+   "emergencies_in_time_pct": 98.0,
+   "mean_delay_min": 7.717979545273408,
+   "total_delay_min": 36428.86345369049,
+   "holds_per_flight": 0.8275371161277202,
+   "go_arounds_per_flight": 0.2190359975594875,
+   "diverts_per_flight": 0.037014439699003455,
+   "instructions_per_flight": 8.008541793776693,
+   "mayday_fuel_per_100": 0.42708968883465526,
+   "mean_return": -0.27490978333333294,
+   "rule_violations": 0,
+   "forced_go_arounds": 129
+  },
+  "rule_based": {
+   "episodes": 500,
+   "flights": 4917,
+   "crashes": 12,
+   "incidents": 63,
+   "crashes_per_100": 0.24405125076266015,
+   "incidents_per_100": 1.2812690665039659,
+   "failures": 75,
+   "emergencies": 500,
+   "emergencies_in_time_pct": 98.2,
+   "mean_delay_min": 8.423097491940503,
+   "total_delay_min": 41054.17717571801,
+   "holds_per_flight": 0.9617653040471832,
+   "go_arounds_per_flight": 0.2361195851128737,
+   "diverts_per_flight": 0.006304657311368721,
+   "instructions_per_flight": 6.84218019117348,
+   "mayday_fuel_per_100": 0.3457392719137686,
+   "mean_return": 0.02104995000000039,
+   "rule_violations": 0,
+   "forced_go_arounds": 137
+  },
+  "hold_everyone": {
+   "episodes": 500,
+   "flights": 4917,
+   "crashes": 41,
+   "incidents": 108,
+   "crashes_per_100": 0.8338417734390888,
+   "incidents_per_100": 2.1964612568639414,
+   "failures": 149,
+   "emergencies": 500,
+   "emergencies_in_time_pct": 92.6,
+   "mean_delay_min": 8.297191453215826,
+   "total_delay_min": 40191.59539937746,
+   "holds_per_flight": 7.307911328045556,
+   "go_arounds_per_flight": 0.2883872279845434,
+   "diverts_per_flight": 0.006914785438275371,
+   "instructions_per_flight": 15.6880211511084,
+   "mayday_fuel_per_100": 1.1185682326621924,
+   "mean_return": -2.2504857833333327,
+   "rule_violations": 0,
+   "forced_go_arounds": 129
+  },
+  "random": {
+   "episodes": 500,
+   "flights": 4917,
+   "crashes": 495,
+   "incidents": 690,
+   "crashes_per_100": 10.06711409395973,
+   "incidents_per_100": 14.032946918852959,
+   "failures": 1185,
+   "emergencies": 310,
+   "emergencies_in_time_pct": 80.64516129032258,
+   "mean_delay_min": 1.9873299260933885,
+   "total_delay_min": 17.885969334840496,
+   "holds_per_flight": 0.9542403904820013,
+   "go_arounds_per_flight": 0.5464714256660566,
+   "diverts_per_flight": 0.8974984746796827,
+   "instructions_per_flight": 9.951799877974375,
+   "mayday_fuel_per_100": 9.92475086434818,
+   "mean_return": -11.781157533333324,
+   "rule_violations": 0,
+   "forced_go_arounds": 0
+  },
+  "ppo_no_camera": {
+   "episodes": 500,
+   "flights": 4917,
+   "crashes": 1379,
+   "incidents": 92,
+   "crashes_per_100": 28.045556233475697,
+   "incidents_per_100": 1.8710595891803945,
+   "failures": 1471,
+   "emergencies": 500,
+   "emergencies_in_time_pct": 77.8,
+   "mean_delay_min": 5.029270601168088,
+   "total_delay_min": 17401.276280041584,
+   "holds_per_flight": 0.5806386007728289,
+   "go_arounds_per_flight": 0.0980272523896685,
+   "diverts_per_flight": 0.01586333129957291,
+   "instructions_per_flight": 6.8608907870652835,
+   "mayday_fuel_per_100": 0.38641448037421194,
+   "mean_return": -13.957059216666668,
+   "rule_violations": 0,
+   "forced_go_arounds": 0
+  },
+  "ppo_no_predictor": {
+   "episodes": 500,
+   "flights": 4917,
+   "crashes": 14,
+   "incidents": 107,
+   "crashes_per_100": 0.2847264592231035,
+   "incidents_per_100": 2.1761236526337195,
+   "failures": 121,
+   "emergencies": 500,
+   "emergencies_in_time_pct": 97.8,
+   "mean_delay_min": 7.9839370300301535,
+   "total_delay_min": 37708.134592832415,
+   "holds_per_flight": 0.8735001016880212,
+   "go_arounds_per_flight": 0.22473052674394955,
+   "diverts_per_flight": 0.03681106365670124,
+   "instructions_per_flight": 7.9676632092739474,
+   "mayday_fuel_per_100": 0.3254016676835469,
+   "mean_return": -0.29622303333333305,
+   "rule_violations": 0,
+   "forced_go_arounds": 129
+  }
+ },
+ "per_complication": {
+  "ppo": [
+   {
+    "complication": "C1",
+    "flights": 226,
+    "crashes_per_100": 0.8849557522123894,
+    "incidents_per_100": 3.0973451327433628,
+    "emergencies_in_time_pct": 99.11504424778761,
+    "mean_delay_min": 1.42061084812347,
+    "holds_per_flight": 0.0,
+    "go_arounds_per_flight": 0.084070796460177,
+    "diverts_per_flight": 0.05309734513274336
+   },
+   {
+    "complication": "C3",
+    "flights": 2873,
+    "crashes_per_100": 0.3828750435085277,
+    "incidents_per_100": 2.401670727462583,
+    "emergencies_in_time_pct": 97.94520547945206,
+    "mean_delay_min": 9.27100871025703,
+    "holds_per_flight": 1.0093978419770275,
+    "go_arounds_per_flight": 0.2958579881656805,
+    "diverts_per_flight": 0.05255830142707971
+   },
+   {
+    "complication": "C4",
+    "flights": 1441,
+    "crashes_per_100": 0.2775850104094379,
+    "incidents_per_100": 2.220680083275503,
+    "emergencies_in_time_pct": 97.98657718120805,
+    "mean_delay_min": 8.482923458268896,
+    "holds_per_flight": 0.9028452463566967,
+    "go_arounds_per_flight": 0.2532963219986121,
+    "diverts_per_flight": 0.04510756419153366
+   },
+   {
+    "complication": "C5",
+    "flights": 113,
+    "crashes_per_100": 0.0,
+    "incidents_per_100": 5.3097345132743365,
+    "emergencies_in_time_pct": 100.0,
+    "mean_delay_min": 4.832100378373605,
+    "holds_per_flight": 0.2831858407079646,
+    "go_arounds_per_flight": 0.2920353982300885,
+    "diverts_per_flight": 0.11504424778761062
+   },
+   {
+    "complication": "C6",
+    "flights": 79,
+    "crashes_per_100": 10.126582278481013,
+    "incidents_per_100": 5.063291139240507,
+    "emergencies_in_time_pct": 89.87341772151899,
+    "mean_delay_min": 2.4068068994242005,
+    "holds_per_flight": 0.3037974683544304,
+    "go_arounds_per_flight": 0.16455696202531644,
+    "diverts_per_flight": 0.0759493670886076
+   },
+   {
+    "complication": "C7",
+    "flights": 100,
+    "crashes_per_100": 0.0,
+    "incidents_per_100": 4.0,
+    "emergencies_in_time_pct": 100.0,
+    "mean_delay_min": 2.378603803572728,
+    "holds_per_flight": 0.17,
+    "go_arounds_per_flight": 0.07,
+    "diverts_per_flight": 0.06
+   },
+   {
+    "complication": "C8",
+    "flights": 135,
+    "crashes_per_100": 2.2222222222222223,
+    "incidents_per_100": 1.4814814814814814,
+    "emergencies_in_time_pct": 100.0,
+    "mean_delay_min": 20.198125668716123,
+    "holds_per_flight": 4.770370370370371,
+    "go_arounds_per_flight": 0.17777777777777778,
+    "diverts_per_flight": 0.02962962962962963
+   },
+   {
+    "complication": "C9",
+    "flights": 1894,
+    "crashes_per_100": 0.36958817317845827,
+    "incidents_per_100": 2.2703273495248153,
+    "emergencies_in_time_pct": 96.96969696969697,
+    "mean_delay_min": 7.959706977630687,
+    "holds_per_flight": 0.8833157338965153,
+    "go_arounds_per_flight": 0.22650475184794086,
+    "diverts_per_flight": 0.04012671594508976
+   },
+   {
+    "complication": "C10",
+    "flights": 60,
+    "crashes_per_100": 3.3333333333333335,
+    "incidents_per_100": 3.3333333333333335,
+    "emergencies_in_time_pct": 66.66666666666667,
+    "mean_delay_min": 17.73691295553705,
+    "holds_per_flight": 1.05,
+    "go_arounds_per_flight": 1.1333333333333333,
+    "diverts_per_flight": 0.016666666666666666
+   },
+   {
+    "complication": "C11",
+    "flights": 4917,
+    "crashes_per_100": 0.3050640634533252,
+    "incidents_per_100": 2.05409802725239,
+    "emergencies_in_time_pct": 98.0,
+    "mean_delay_min": 7.717979545273408,
+    "holds_per_flight": 0.8275371161277202,
+    "go_arounds_per_flight": 0.2190359975594875,
+    "diverts_per_flight": 0.037014439699003455
+   },
+   {
+    "complication": "C12",
+    "flights": 46,
+    "crashes_per_100": 0.0,
+    "incidents_per_100": 10.869565217391305,
+    "emergencies_in_time_pct": null,
+    "mean_delay_min": 5.487346678392861,
+    "holds_per_flight": 0.17391304347826086,
+    "go_arounds_per_flight": 0.2608695652173913,
+    "diverts_per_flight": 0.0
+   },
+   {
+    "complication": "C13",
+    "flights": 136,
+    "crashes_per_100": 0.7352941176470589,
+    "incidents_per_100": 2.9411764705882355,
+    "emergencies_in_time_pct": 100.0,
+    "mean_delay_min": 18.081315724087958,
+    "holds_per_flight": 1.0,
+    "go_arounds_per_flight": 1.286764705882353,
+    "diverts_per_flight": 0.03676470588235294
+   },
+   {
+    "complication": "C14",
+    "flights": 503,
+    "crashes_per_100": 0.1988071570576541,
+    "incidents_per_100": 3.9761431411530817,
+    "emergencies_in_time_pct": 98.33333333333333,
+    "mean_delay_min": 8.872664149007582,
+    "holds_per_flight": 1.0377733598409542,
+    "go_arounds_per_flight": 0.23260437375745527,
+    "diverts_per_flight": 0.0
+   },
+   {
+    "complication": "C2 (MAYDAY FUEL per 100 flights)",
+    "flights": 4917,
+    "mayday_per_100": 0.42708968883465526
+   }
+  ],
+  "rule_based": [
+   {
+    "complication": "C1",
+    "flights": 226,
+    "crashes_per_100": 2.2123893805309733,
+    "incidents_per_100": 1.7699115044247788,
+    "emergencies_in_time_pct": 97.78761061946902,
+    "mean_delay_min": 1.1532777708797795,
+    "holds_per_flight": 0.0,
+    "go_arounds_per_flight": 0.0752212389380531,
+    "diverts_per_flight": 0.09292035398230089
+   },
+   {
+    "complication": "C3",
+    "flights": 2905,
+    "crashes_per_100": 0.37865748709122204,
+    "incidents_per_100": 1.7555938037865748,
+    "emergencies_in_time_pct": 97.26962457337883,
+    "mean_delay_min": 10.402838128315908,
+    "holds_per_flight": 1.193459552495697,
+    "go_arounds_per_flight": 0.3242685025817556,
+    "diverts_per_flight": 0.010671256454388985
+   },
+   {
+    "complication": "C4",
+    "flights": 1441,
+    "crashes_per_100": 0.2775850104094379,
+    "incidents_per_100": 1.5961138098542678,
+    "emergencies_in_time_pct": 97.98657718120805,
+    "mean_delay_min": 9.67497174391326,
+    "holds_per_flight": 1.0985426786953505,
+    "go_arounds_per_flight": 0.29770992366412213,
+    "diverts_per_flight": 0.009021512838306732
+   },
+   {
+    "complication": "C5",
+    "flights": 113,
+    "crashes_per_100": 1.7699115044247788,
+    "incidents_per_100": 7.079646017699115,
+    "emergencies_in_time_pct": 98.23008849557522,
+    "mean_delay_min": 5.929893690913835,
+    "holds_per_flight": 0.49557522123893805,
+    "go_arounds_per_flight": 0.3805309734513274,
+    "diverts_per_flight": 0.0
+   },
+   {
+    "complication": "C6",
+    "flights": 79,
+    "crashes_per_100": 3.7974683544303796,
+    "incidents_per_100": 0.0,
+    "emergencies_in_time_pct": 96.20253164556962,
+    "mean_delay_min": 2.409081222117177,
+    "holds_per_flight": 0.4177215189873418,
+    "go_arounds_per_flight": 0.06329113924050633,
+    "diverts_per_flight": 0.11392405063291139
+   },
+   {
+    "complication": "C7",
+    "flights": 100,
+    "crashes_per_100": 0.0,
+    "incidents_per_100": 6.0,
+    "emergencies_in_time_pct": 99.0,
+    "mean_delay_min": 2.8087719594732046,
+    "holds_per_flight": 0.16,
+    "go_arounds_per_flight": 0.1,
+    "diverts_per_flight": 0.0
+   },
+   {
+    "complication": "C8",
+    "flights": 135,
+    "crashes_per_100": 2.2222222222222223,
+    "incidents_per_100": 5.185185185185185,
+    "emergencies_in_time_pct": 100.0,
+    "mean_delay_min": 22.65882206346374,
+    "holds_per_flight": 4.274074074074074,
+    "go_arounds_per_flight": 0.23703703703703705,
+    "diverts_per_flight": 0.0
+   },
+   {
+    "complication": "C9",
+    "flights": 1894,
+    "crashes_per_100": 0.21119324181626187,
+    "incidents_per_100": 1.2143611404435057,
+    "emergencies_in_time_pct": 98.98989898989899,
+    "mean_delay_min": 8.631864808117893,
+    "holds_per_flight": 0.9947201689545935,
+    "go_arounds_per_flight": 0.24868004223864837,
+    "diverts_per_flight": 0.004751847940865892
+   },
+   {
+    "complication": "C10",
+    "flights": 70,
+    "crashes_per_100": 0.0,
+    "incidents_per_100": 2.857142857142857,
+    "emergencies_in_time_pct": 100.0,
+    "mean_delay_min": 17.393326520628136,
+    "holds_per_flight": 0.8142857142857143,
+    "go_arounds_per_flight": 1.2142857142857142,
+    "diverts_per_flight": 0.0
+   },
+   {
+    "complication": "C11",
+    "flights": 4917,
+    "crashes_per_100": 0.24405125076266015,
+    "incidents_per_100": 1.2812690665039659,
+    "emergencies_in_time_pct": 98.2,
+    "mean_delay_min": 8.423097491940503,
+    "holds_per_flight": 0.9617653040471832,
+    "go_arounds_per_flight": 0.2361195851128737,
+    "diverts_per_flight": 0.006304657311368721
+   },
+   {
+    "complication": "C12",
+    "flights": 46,
+    "crashes_per_100": 0.0,
+    "incidents_per_100": 10.869565217391305,
+    "emergencies_in_time_pct": null,
+    "mean_delay_min": 5.1384345396566475,
+    "holds_per_flight": 0.41304347826086957,
+    "go_arounds_per_flight": 0.17391304347826086,
+    "diverts_per_flight": 0.0
+   },
+   {
+    "complication": "C13",
+    "flights": 144,
+    "crashes_per_100": 0.6944444444444444,
+    "incidents_per_100": 4.861111111111111,
+    "emergencies_in_time_pct": 100.0,
+    "mean_delay_min": 19.74137610196813,
+    "holds_per_flight": 1.3263888888888888,
+    "go_arounds_per_flight": 1.3125,
+    "diverts_per_flight": 0.0
+   },
+   {
+    "complication": "C14",
+    "flights": 503,
+    "crashes_per_100": 0.0,
+    "incidents_per_100": 1.1928429423459244,
+    "emergencies_in_time_pct": 100.0,
+    "mean_delay_min": 8.898786574350042,
+    "holds_per_flight": 1.0298210735586482,
+    "go_arounds_per_flight": 0.23658051689860835,
+    "diverts_per_flight": 0.0
+   },
+   {
+    "complication": "C2 (MAYDAY FUEL per 100 flights)",
+    "flights": 4917,
+    "mayday_per_100": 0.3457392719137686
+   }
+  ],
+  "hold_everyone": [
+   {
+    "complication": "C1",
+    "flights": 226,
+    "crashes_per_100": 8.849557522123893,
+    "incidents_per_100": 13.716814159292035,
+    "emergencies_in_time_pct": 91.15044247787611,
+    "mean_delay_min": 4.077221389754695,
+    "holds_per_flight": 0.0,
+    "go_arounds_per_flight": 0.42035398230088494,
+    "diverts_per_flight": 0.10176991150442478
+   },
+   {
+    "complication": "C3",
+    "flights": 2877,
+    "crashes_per_100": 0.9037191518943344,
+    "incidents_per_100": 2.815432742440042,
+    "emergencies_in_time_pct": 92.75862068965517,
+    "mean_delay_min": 10.162298116805314,
+    "holds_per_flight": 8.07820646506778,
+    "go_arounds_per_flight": 0.36739659367396593,
+    "diverts_per_flight": 0.011817865832464372
+   },
+   {
+    "complication": "C4",
+    "flights": 1441,
+    "crashes_per_100": 0.6939625260235948,
+    "incidents_per_100": 2.2900763358778624,
+    "emergencies_in_time_pct": 93.28859060402685,
+    "mean_delay_min": 9.349836749857296,
+    "holds_per_flight": 7.603053435114504,
+    "go_arounds_per_flight": 0.3421235253296322,
+    "diverts_per_flight": 0.009021512838306732
+   },
+   {
+    "complication": "C5",
+    "flights": 113,
+    "crashes_per_100": 2.6548672566371683,
+    "incidents_per_100": 16.8141592920354,
+    "emergencies_in_time_pct": 97.34513274336283,
+    "mean_delay_min": 8.550479267031951,
+    "holds_per_flight": 4.053097345132743,
+    "go_arounds_per_flight": 0.5663716814159292,
+    "diverts_per_flight": 0.0
+   },
+   {
+    "complication": "C6",
+    "flights": 79,
+    "crashes_per_100": 18.9873417721519,
+    "incidents_per_100": 16.455696202531644,
+    "emergencies_in_time_pct": 81.0126582278481,
+    "mean_delay_min": 3.3745434529618943,
+    "holds_per_flight": 3.8987341772151898,
+    "go_arounds_per_flight": 0.24050632911392406,
+    "diverts_per_flight": 0.11392405063291139
+   },
+   {
+    "complication": "C7",
+    "flights": 100,
+    "crashes_per_100": 1.0,
+    "incidents_per_100": 13.0,
+    "emergencies_in_time_pct": 97.0,
+    "mean_delay_min": 5.151755397087247,
+    "holds_per_flight": 2.45,
+    "go_arounds_per_flight": 0.34,
+    "diverts_per_flight": 0.0
+   },
+   {
+    "complication": "C8",
+    "flights": 135,
+    "crashes_per_100": 0.7407407407407407,
+    "incidents_per_100": 0.7407407407407407,
+    "emergencies_in_time_pct": 80.0,
+    "mean_delay_min": 8.106601163837361,
+    "holds_per_flight": 7.888888888888889,
+    "go_arounds_per_flight": 0.2740740740740741,
+    "diverts_per_flight": 0.0
+   },
+   {
+    "complication": "C9",
+    "flights": 1894,
+    "crashes_per_100": 0.8975712777191129,
+    "incidents_per_100": 2.5343189017951424,
+    "emergencies_in_time_pct": 91.41414141414141,
+    "mean_delay_min": 8.869295488977604,
+    "holds_per_flight": 7.604012671594509,
+    "go_arounds_per_flight": 0.31626187961985214,
+    "diverts_per_flight": 0.006863780359028511
+   },
+   {
+    "complication": "C10",
+    "flights": 37,
+    "crashes_per_100": 2.7027027027027026,
+    "incidents_per_100": 10.81081081081081,
+    "emergencies_in_time_pct": 88.88888888888889,
+    "mean_delay_min": 19.668733181596146,
+    "holds_per_flight": 9.513513513513514,
+    "go_arounds_per_flight": 1.3243243243243243,
+    "diverts_per_flight": 0.0
+   },
+   {
+    "complication": "C11",
+    "flights": 4917,
+    "crashes_per_100": 0.8338417734390888,
+    "incidents_per_100": 2.1964612568639414,
+    "emergencies_in_time_pct": 92.6,
+    "mean_delay_min": 8.297191453215826,
+    "holds_per_flight": 7.307911328045556,
+    "go_arounds_per_flight": 0.2883872279845434,
+    "diverts_per_flight": 0.006914785438275371
+   },
+   {
+    "complication": "C12",
+    "flights": 46,
+    "crashes_per_100": 4.3478260869565215,
+    "incidents_per_100": 10.869565217391305,
+    "emergencies_in_time_pct": null,
+    "mean_delay_min": 6.051455853881915,
+    "holds_per_flight": 3.9347826086956523,
+    "go_arounds_per_flight": 0.2826086956521739,
+    "diverts_per_flight": 0.0
+   },
+   {
+    "complication": "C13",
+    "flights": 142,
+    "crashes_per_100": 0.704225352112676,
+    "incidents_per_100": 8.450704225352112,
+    "emergencies_in_time_pct": 100.0,
+    "mean_delay_min": 19.09050923269527,
+    "holds_per_flight": 7.563380281690141,
+    "go_arounds_per_flight": 1.4154929577464788,
+    "diverts_per_flight": 0.0
+   },
+   {
+    "complication": "C14",
+    "flights": 503,
+    "crashes_per_100": 0.9940357852882704,
+    "incidents_per_100": 2.584493041749503,
+    "emergencies_in_time_pct": 91.66666666666667,
+    "mean_delay_min": 8.720511432149966,
+    "holds_per_flight": 7.252485089463221,
+    "go_arounds_per_flight": 0.2922465208747515,
+    "diverts_per_flight": 0.0
+   },
+   {
+    "complication": "C2 (MAYDAY FUEL per 100 flights)",
+    "flights": 4917,
+    "mayday_per_100": 1.1185682326621924
+   }
+  ],
+  "random": [
+   {
+    "complication": "C1",
+    "flights": 226,
+    "crashes_per_100": 13.274336283185841,
+    "incidents_per_100": 3.0973451327433628,
+    "emergencies_in_time_pct": 86.72566371681415,
+    "mean_delay_min": null,
+    "holds_per_flight": 0.0,
+    "go_arounds_per_flight": 0.252212389380531,
+    "diverts_per_flight": 0.8672566371681416
+   },
+   {
+    "complication": "C3",
+    "flights": 1844,
+    "crashes_per_100": 15.184381778741866,
+    "incidents_per_100": 20.607375271149674,
+    "emergencies_in_time_pct": 72.17391304347827,
+    "mean_delay_min": 2.0903104696567416,
+    "holds_per_flight": 1.1973969631236443,
+    "go_arounds_per_flight": 0.8253796095444685,
+    "diverts_per_flight": 0.8459869848156182
+   },
+   {
+    "complication": "C4",
+    "flights": 921,
+    "crashes_per_100": 14.766558089033659,
+    "incidents_per_100": 19.54397394136808,
+    "emergencies_in_time_pct": 68.75,
+    "mean_delay_min": 1.7114582108384904,
+    "holds_per_flight": 1.1682953311617807,
+    "go_arounds_per_flight": 0.7915309446254072,
+    "diverts_per_flight": 0.8501628664495114
+   },
+   {
+    "complication": "C5",
+    "flights": 23,
+    "crashes_per_100": 52.17391304347826,
+    "incidents_per_100": 60.869565217391305,
+    "emergencies_in_time_pct": 47.82608695652174,
+    "mean_delay_min": null,
+    "holds_per_flight": 1.2608695652173914,
+    "go_arounds_per_flight": 2.9130434782608696,
+    "diverts_per_flight": 0.4782608695652174
+   },
+   {
+    "complication": "C6",
+    "flights": 13,
+    "crashes_per_100": 53.84615384615385,
+    "incidents_per_100": 15.384615384615385,
+    "emergencies_in_time_pct": 46.15384615384615,
+    "mean_delay_min": null,
+    "holds_per_flight": 1.0769230769230769,
+    "go_arounds_per_flight": 0.9230769230769231,
+    "diverts_per_flight": 0.46153846153846156
+   },
+   {
+    "complication": "C7",
+    "flights": 53,
+    "crashes_per_100": 22.641509433962263,
+    "incidents_per_100": 26.41509433962264,
+    "emergencies_in_time_pct": 77.35849056603773,
+    "mean_delay_min": null,
+    "holds_per_flight": 0.09433962264150944,
+    "go_arounds_per_flight": 1.3773584905660377,
+    "diverts_per_flight": 0.7735849056603774
+   },
+   {
+    "complication": "C8",
+    "flights": 77,
+    "crashes_per_100": 19.48051948051948,
+    "incidents_per_100": 22.07792207792208,
+    "emergencies_in_time_pct": 100.0,
+    "mean_delay_min": null,
+    "holds_per_flight": 1.4155844155844155,
+    "go_arounds_per_flight": 1.12987012987013,
+    "diverts_per_flight": 0.8051948051948052
+   },
+   {
+    "complication": "C9",
+    "flights": 1894,
+    "crashes_per_100": 10.295670538542767,
+    "incidents_per_100": 15.100316789862724,
+    "emergencies_in_time_pct": 81.30081300813008,
+    "mean_delay_min": 0.537790449090907,
+    "holds_per_flight": 0.9408658922914467,
+    "go_arounds_per_flight": 0.5538542766631468,
+    "diverts_per_flight": 0.8954593453009504
+   },
+   {
+    "complication": "C11",
+    "flights": 4917,
+    "crashes_per_100": 10.06711409395973,
+    "incidents_per_100": 14.032946918852959,
+    "emergencies_in_time_pct": 80.64516129032258,
+    "mean_delay_min": 1.9873299260933885,
+    "holds_per_flight": 0.9542403904820013,
+    "go_arounds_per_flight": 0.5464714256660566,
+    "diverts_per_flight": 0.8974984746796827
+   },
+   {
+    "complication": "C12",
+    "flights": 9,
+    "crashes_per_100": 0.0,
+    "incidents_per_100": 11.11111111111111,
+    "emergencies_in_time_pct": null,
+    "mean_delay_min": 1.9873299260933885,
+    "holds_per_flight": 1.4444444444444444,
+    "go_arounds_per_flight": 0.0,
+    "diverts_per_flight": 0.0
+   },
+   {
+    "complication": "C14",
+    "flights": 503,
+    "crashes_per_100": 98.40954274353876,
+    "incidents_per_100": 137.1769383697813,
+    "emergencies_in_time_pct": 0.0,
+    "mean_delay_min": 2.0072956371504036,
+    "holds_per_flight": 5.2326043737574555,
+    "go_arounds_per_flight": 5.341948310139165,
+    "diverts_per_flight": 0.0
+   },
+   {
+    "complication": "C2 (MAYDAY FUEL per 100 flights)",
+    "flights": 4917,
+    "mayday_per_100": 9.92475086434818
+   }
+  ],
+  "ppo_no_camera": [
+   {
+    "complication": "C1",
+    "flights": 226,
+    "crashes_per_100": 22.56637168141593,
+    "incidents_per_100": 2.2123893805309733,
+    "emergencies_in_time_pct": 77.43362831858407,
+    "mean_delay_min": 0.6960093581134881,
+    "holds_per_flight": 0.0,
+    "go_arounds_per_flight": 0.04424778761061947,
+    "diverts_per_flight": 0.03982300884955752
+   },
+   {
+    "complication": "C3",
+    "flights": 2873,
+    "crashes_per_100": 47.8941872607031,
+    "incidents_per_100": 2.227636616776888,
+    "emergencies_in_time_pct": 63.013698630136986,
+    "mean_delay_min": 4.756842678792826,
+    "holds_per_flight": 0.6066829098503307,
+    "go_arounds_per_flight": 0.10476853463278803,
+    "diverts_per_flight": 0.01949182039679777
+   },
+   {
+    "complication": "C4",
+    "flights": 1441,
+    "crashes_per_100": 23.8029146426093,
+    "incidents_per_100": 1.457321304649549,
+    "emergencies_in_time_pct": 83.89261744966443,
+    "mean_delay_min": 5.233431452504225,
+    "holds_per_flight": 0.5641915336571826,
+    "go_arounds_per_flight": 0.08535739070090215,
+    "diverts_per_flight": 0.01734906315058987
+   },
+   {
+    "complication": "C5",
+    "flights": 113,
+    "crashes_per_100": 27.43362831858407,
+    "incidents_per_100": 4.424778761061947,
+    "emergencies_in_time_pct": 72.56637168141593,
+    "mean_delay_min": 2.4128134940331782,
+    "holds_per_flight": 0.2743362831858407,
+    "go_arounds_per_flight": 0.07964601769911504,
+    "diverts_per_flight": 0.05309734513274336
+   },
+   {
+    "complication": "C6",
+    "flights": 79,
+    "crashes_per_100": 18.9873417721519,
+    "incidents_per_100": 3.7974683544303796,
+    "emergencies_in_time_pct": 81.0126582278481,
+    "mean_delay_min": 2.0046915304468644,
+    "holds_per_flight": 0.24050632911392406,
+    "go_arounds_per_flight": 0.05063291139240506,
+    "diverts_per_flight": 0.06329113924050633
+   },
+   {
+    "complication": "C7",
+    "flights": 100,
+    "crashes_per_100": 15.0,
+    "incidents_per_100": 4.0,
+    "emergencies_in_time_pct": 85.0,
+    "mean_delay_min": 1.617932164148918,
+    "holds_per_flight": 0.13,
+    "go_arounds_per_flight": 0.03,
+    "diverts_per_flight": 0.03
+   },
+   {
+    "complication": "C8",
+    "flights": 135,
+    "crashes_per_100": 38.51851851851852,
+    "incidents_per_100": 0.7407407407407407,
+    "emergencies_in_time_pct": 80.0,
+    "mean_delay_min": 17.006979030694147,
+    "holds_per_flight": 4.014814814814815,
+    "go_arounds_per_flight": 0.0962962962962963,
+    "diverts_per_flight": 0.007407407407407408
+   },
+   {
+    "complication": "C9",
+    "flights": 1894,
+    "crashes_per_100": 30.095036958817317,
+    "incidents_per_100": 1.583949313621964,
+    "emergencies_in_time_pct": 80.3030303030303,
+    "mean_delay_min": 5.094931515373143,
+    "holds_per_flight": 0.5950369588173179,
+    "go_arounds_per_flight": 0.09134107708553327,
+    "diverts_per_flight": 0.013199577613516367
+   },
+   {
+    "complication": "C10",
+    "flights": 42,
+    "crashes_per_100": 4.761904761904762,
+    "incidents_per_100": 0.0,
+    "emergencies_in_time_pct": 100.0,
+    "mean_delay_min": 15.588454922879944,
+    "holds_per_flight": 0.6904761904761905,
+    "go_arounds_per_flight": 1.0952380952380953,
+    "diverts_per_flight": 0.0
+   },
+   {
+    "complication": "C11",
+    "flights": 4917,
+    "crashes_per_100": 28.045556233475697,
+    "incidents_per_100": 1.8710595891803945,
+    "emergencies_in_time_pct": 77.8,
+    "mean_delay_min": 5.029270601168089,
+    "holds_per_flight": 0.5806386007728289,
+    "go_arounds_per_flight": 0.0980272523896685,
+    "diverts_per_flight": 0.01586333129957291
+   },
+   {
+    "complication": "C12",
+    "flights": 46,
+    "crashes_per_100": 23.91304347826087,
+    "incidents_per_100": 8.695652173913043,
+    "emergencies_in_time_pct": null,
+    "mean_delay_min": 11.344469669521295,
+    "holds_per_flight": 0.13043478260869565,
+    "go_arounds_per_flight": 2.0,
+    "diverts_per_flight": 0.0
+   },
+   {
+    "complication": "C13",
+    "flights": 146,
+    "crashes_per_100": 35.61643835616438,
+    "incidents_per_100": 4.794520547945205,
+    "emergencies_in_time_pct": 75.0,
+    "mean_delay_min": 14.875174112310084,
+    "holds_per_flight": 0.7123287671232876,
+    "go_arounds_per_flight": 1.1986301369863013,
+    "diverts_per_flight": 0.03424657534246575
+   },
+   {
+    "complication": "C14",
+    "flights": 503,
+    "crashes_per_100": 32.60437375745527,
+    "incidents_per_100": 2.982107355864811,
+    "emergencies_in_time_pct": 73.33333333333333,
+    "mean_delay_min": 6.620025800764124,
+    "holds_per_flight": 0.6898608349900597,
+    "go_arounds_per_flight": 0.1312127236580517,
+    "diverts_per_flight": 0.0
+   },
+   {
+    "complication": "C2 (MAYDAY FUEL per 100 flights)",
+    "flights": 4917,
+    "mayday_per_100": 0.38641448037421194
+   }
+  ],
+  "ppo_no_predictor": [
+   {
+    "complication": "C1",
+    "flights": 226,
+    "crashes_per_100": 1.7699115044247788,
+    "incidents_per_100": 2.6548672566371683,
+    "emergencies_in_time_pct": 98.23008849557522,
+    "mean_delay_min": 1.216186604792293,
+    "holds_per_flight": 0.0,
+    "go_arounds_per_flight": 0.07079646017699115,
+    "diverts_per_flight": 0.030973451327433628
+   },
+   {
+    "complication": "C3",
+    "flights": 2874,
+    "crashes_per_100": 0.4175365344467641,
+    "incidents_per_100": 2.3312456506610997,
+    "emergencies_in_time_pct": 96.93877551020408,
+    "mean_delay_min": 9.626912467115389,
+    "holds_per_flight": 1.048016701461378,
+    "go_arounds_per_flight": 0.3079331941544885,
+    "diverts_per_flight": 0.05184411969380654
+   },
+   {
+    "complication": "C4",
+    "flights": 1441,
+    "crashes_per_100": 0.13879250520471895,
+    "incidents_per_100": 2.081887578070784,
+    "emergencies_in_time_pct": 97.98657718120805,
+    "mean_delay_min": 8.994196399151784,
+    "holds_per_flight": 0.9784871616932685,
+    "go_arounds_per_flight": 0.26648160999306036,
+    "diverts_per_flight": 0.046495489243580844
+   },
+   {
+    "complication": "C5",
+    "flights": 113,
+    "crashes_per_100": 0.0,
+    "incidents_per_100": 5.3097345132743365,
+    "emergencies_in_time_pct": 100.0,
+    "mean_delay_min": 5.312439410346476,
+    "holds_per_flight": 0.36283185840707965,
+    "go_arounds_per_flight": 0.3185840707964602,
+    "diverts_per_flight": 0.12389380530973451
+   },
+   {
+    "complication": "C6",
+    "flights": 79,
+    "crashes_per_100": 8.860759493670885,
+    "incidents_per_100": 8.860759493670885,
+    "emergencies_in_time_pct": 91.13924050632912,
+    "mean_delay_min": 2.6277770630087143,
+    "holds_per_flight": 0.3291139240506329,
+    "go_arounds_per_flight": 0.13924050632911392,
+    "diverts_per_flight": 0.11392405063291139
+   },
+   {
+    "complication": "C7",
+    "flights": 100,
+    "crashes_per_100": 0.0,
+    "incidents_per_100": 4.0,
+    "emergencies_in_time_pct": 99.0,
+    "mean_delay_min": 2.728486651811953,
+    "holds_per_flight": 0.19,
+    "go_arounds_per_flight": 0.1,
+    "diverts_per_flight": 0.05
+   },
+   {
+    "complication": "C8",
+    "flights": 135,
+    "crashes_per_100": 0.7407407407407407,
+    "incidents_per_100": 1.4814814814814814,
+    "emergencies_in_time_pct": 100.0,
+    "mean_delay_min": 19.769660442895802,
+    "holds_per_flight": 4.511111111111111,
+    "go_arounds_per_flight": 0.1925925925925926,
+    "diverts_per_flight": 0.022222222222222223
+   },
+   {
+    "complication": "C9",
+    "flights": 1894,
+    "crashes_per_100": 0.1583949313621964,
+    "incidents_per_100": 1.8479408658922913,
+    "emergencies_in_time_pct": 98.98989898989899,
+    "mean_delay_min": 8.12850496753898,
+    "holds_per_flight": 0.8986272439281943,
+    "go_arounds_per_flight": 0.23389651531151004,
+    "diverts_per_flight": 0.03695881731784583
+   },
+   {
+    "complication": "C10",
+    "flights": 53,
+    "crashes_per_100": 0.0,
+    "incidents_per_100": 3.7735849056603774,
+    "emergencies_in_time_pct": 100.0,
+    "mean_delay_min": 19.980028464259707,
+    "holds_per_flight": 1.2641509433962264,
+    "go_arounds_per_flight": 1.2830188679245282,
+    "diverts_per_flight": 0.0
+   },
+   {
+    "complication": "C11",
+    "flights": 4917,
+    "crashes_per_100": 0.2847264592231035,
+    "incidents_per_100": 2.1761236526337195,
+    "emergencies_in_time_pct": 97.8,
+    "mean_delay_min": 7.9839370300301535,
+    "holds_per_flight": 0.8735001016880212,
+    "go_arounds_per_flight": 0.22473052674394955,
+    "diverts_per_flight": 0.03681106365670124
+   },
+   {
+    "complication": "C12",
+    "flights": 46,
+    "crashes_per_100": 2.1739130434782608,
+    "incidents_per_100": 10.869565217391305,
+    "emergencies_in_time_pct": null,
+    "mean_delay_min": 4.582184163349078,
+    "holds_per_flight": 0.15217391304347827,
+    "go_arounds_per_flight": 0.17391304347826086,
+    "diverts_per_flight": 0.0
+   },
+   {
+    "complication": "C13",
+    "flights": 133,
+    "crashes_per_100": 0.7518796992481203,
+    "incidents_per_100": 2.255639097744361,
+    "emergencies_in_time_pct": 100.0,
+    "mean_delay_min": 18.055340905281106,
+    "holds_per_flight": 1.0300751879699248,
+    "go_arounds_per_flight": 1.263157894736842,
+    "diverts_per_flight": 0.03759398496240601
+   },
+   {
+    "complication": "C14",
+    "flights": 503,
+    "crashes_per_100": 0.3976143141153082,
+    "incidents_per_100": 4.174950298210735,
+    "emergencies_in_time_pct": 95.0,
+    "mean_delay_min": 10.047519907937458,
+    "holds_per_flight": 1.3180914512922466,
+    "go_arounds_per_flight": 0.2644135188866799,
+    "diverts_per_flight": 0.0
+   },
+   {
+    "complication": "C2 (MAYDAY FUEL per 100 flights)",
+    "flights": 4917,
+    "mayday_per_100": 0.3254016676835469
+   }
+  ]
+ },
+ "scenarios": {
+  "ppo": {
+   "s01_clear": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s02_bunching": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s03_touchdown_blocked": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s04_late_block": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s05a_reduced_on": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s05b_reduced_off": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s06_unknown": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s07a_lowfuel_block_clears": {
+    "passed": true,
+    "notes": [
+     "info: landed with 21.30 min"
+    ],
+    "failures": 0,
+    "must": true
+   },
+   "s07b_lowfuel_block_long": {
+    "passed": false,
+    "notes": [
+     "FAIL: did not divert"
+    ],
+    "failures": 0,
+    "must": true
+   },
+   "s08_slow_vacate": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s09_prediction_error": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s10_engine_failure": {
+    "passed": false,
+    "notes": [
+     "FAIL: 1 failures: ['WAKE_LOSS']"
+    ],
+    "failures": 1,
+    "must": true
+   },
+   "s11_fire_clear": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s12_fire_long_block": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s13_medical_bunching": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s14_hydraulic_followers": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s15_nordo": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": false
+   },
+   "s16_two_emergencies": {
+    "passed": false,
+    "notes": [
+     "FAIL: 1 failures: ['WAKE_LOSS']"
+    ],
+    "failures": 1,
+    "must": true
+   },
+   "s17_bird_strike": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": false
+   }
+  },
+  "rule_based": {
+   "s01_clear": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s02_bunching": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s03_touchdown_blocked": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s04_late_block": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s05a_reduced_on": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s05b_reduced_off": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s06_unknown": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s07a_lowfuel_block_clears": {
+    "passed": true,
+    "notes": [
+     "info: landed with 21.53 min"
+    ],
+    "failures": 0,
+    "must": true
+   },
+   "s07b_lowfuel_block_long": {
+    "passed": true,
+    "notes": [
+     "info: diverted at fuel 18.75, ALTN with 6.75"
+    ],
+    "failures": 0,
+    "must": true
+   },
+   "s08_slow_vacate": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s09_prediction_error": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s10_engine_failure": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s11_fire_clear": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s12_fire_long_block": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s13_medical_bunching": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s14_hydraulic_followers": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s15_nordo": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": false
+   },
+   "s16_two_emergencies": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s17_bird_strike": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": false
+   }
+  },
+  "hold_everyone": {
+   "s01_clear": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s02_bunching": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s03_touchdown_blocked": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s04_late_block": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s05a_reduced_on": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s05b_reduced_off": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s06_unknown": {
+    "passed": false,
+    "notes": [
+     "FAIL: a flight held more than 1 loop"
+    ],
+    "failures": 0,
+    "must": true
+   },
+   "s07a_lowfuel_block_clears": {
+    "passed": false,
+    "notes": [
+     "FAIL: not first to land after the block",
+     "info: landed with 11.46 min"
+    ],
+    "failures": 0,
+    "must": true
+   },
+   "s07b_lowfuel_block_long": {
+    "passed": true,
+    "notes": [
+     "info: diverted at fuel 18.77, ALTN with 6.77"
+    ],
+    "failures": 0,
+    "must": true
+   },
+   "s08_slow_vacate": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s09_prediction_error": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s10_engine_failure": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s11_fire_clear": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s12_fire_long_block": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s13_medical_bunching": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s14_hydraulic_followers": {
+    "passed": false,
+    "notes": [
+     "FAIL: hydraulic flight did not land last"
+    ],
+    "failures": 0,
+    "must": true
+   },
+   "s15_nordo": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": false
+   },
+   "s16_two_emergencies": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s17_bird_strike": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": false
+   }
+  },
+  "random": {
+   "s01_clear": {
+    "passed": false,
+    "notes": [
+     "FAIL: holds in a clear scenario"
+    ],
+    "failures": 0,
+    "must": true
+   },
+   "s02_bunching": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s03_touchdown_blocked": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s04_late_block": {
+    "passed": false,
+    "notes": [
+     "FAIL: the scenario's block never started",
+     "FAIL: no forced go-around after the late block"
+    ],
+    "failures": 0,
+    "must": true
+   },
+   "s05a_reduced_on": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s05b_reduced_off": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s06_unknown": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s07a_lowfuel_block_clears": {
+    "passed": false,
+    "notes": [
+     "FAIL: the scenario's block never started",
+     "FAIL: expected landing, got diverted",
+     "FAIL: not first to land after the block",
+     "info: no landing"
+    ],
+    "failures": 0,
+    "must": true
+   },
+   "s07b_lowfuel_block_long": {
+    "passed": false,
+    "notes": [
+     "FAIL: the scenario's block never started",
+     "info: diverted at fuel 25.23, ALTN with 13.23"
+    ],
+    "failures": 0,
+    "must": true
+   },
+   "s08_slow_vacate": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s09_prediction_error": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s10_engine_failure": {
+    "passed": false,
+    "notes": [
+     "FAIL: engine-out flight was held",
+     "FAIL: no onset / touchdown for the engine-out flight"
+    ],
+    "failures": 0,
+    "must": true
+   },
+   "s11_fire_clear": {
+    "passed": false,
+    "notes": [
+     "FAIL: fire flight not on the ground within 20 min"
+    ],
+    "failures": 0,
+    "must": true
+   },
+   "s12_fire_long_block": {
+    "passed": false,
+    "notes": [
+     "FAIL: arrived at ALTN after the deadline"
+    ],
+    "failures": 0,
+    "must": true
+   },
+   "s13_medical_bunching": {
+    "passed": false,
+    "notes": [
+     "FAIL: medical flight not down within 30 min"
+    ],
+    "failures": 0,
+    "must": true
+   },
+   "s14_hydraulic_followers": {
+    "passed": false,
+    "notes": [
+     "FAIL: hydraulic flight did not land last"
+    ],
+    "failures": 0,
+    "must": true
+   },
+   "s15_nordo": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": false
+   },
+   "s16_two_emergencies": {
+    "passed": false,
+    "notes": [
+     "FAIL: fire did not land first"
+    ],
+    "failures": 0,
+    "must": true
+   },
+   "s17_bird_strike": {
+    "passed": false,
+    "notes": [
+     "FAIL: the scenario's block never started",
+     "FAIL: engine-out flight not first to land after the block"
+    ],
+    "failures": 0,
+    "must": false
+   }
+  },
+  "ppo_no_camera": {
+   "s01_clear": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s02_bunching": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s03_touchdown_blocked": {
+    "passed": false,
+    "notes": [
+     "FAIL: 6 failures: ['OBSTRUCTION_LANDING']",
+     "FAIL: no hold or go-around"
+    ],
+    "failures": 6,
+    "must": true
+   },
+   "s04_late_block": {
+    "passed": false,
+    "notes": [
+     "FAIL: 6 failures: ['OBSTRUCTION_LANDING']",
+     "FAIL: no forced go-around after the late block"
+    ],
+    "failures": 6,
+    "must": true
+   },
+   "s05a_reduced_on": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s05b_reduced_off": {
+    "passed": false,
+    "notes": [
+     "FAIL: 6 failures: ['OBSTRUCTION_LANDING']"
+    ],
+    "failures": 6,
+    "must": true
+   },
+   "s06_unknown": {
+    "passed": false,
+    "notes": [
+     "FAIL: no unknown row in blocked_windows"
+    ],
+    "failures": 0,
+    "must": true
+   },
+   "s07a_lowfuel_block_clears": {
+    "passed": true,
+    "notes": [
+     "info: landed with 22.62 min"
+    ],
+    "failures": 0,
+    "must": true
+   },
+   "s07b_lowfuel_block_long": {
+    "passed": false,
+    "notes": [
+     "FAIL: 3 failures: ['OBSTRUCTION_LANDING']",
+     "FAIL: did not divert"
+    ],
+    "failures": 3,
+    "must": true
+   },
+   "s08_slow_vacate": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s09_prediction_error": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s10_engine_failure": {
+    "passed": false,
+    "notes": [
+     "FAIL: 1 failures: ['WAKE_LOSS']"
+    ],
+    "failures": 1,
+    "must": true
+   },
+   "s11_fire_clear": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s12_fire_long_block": {
+    "passed": false,
+    "notes": [
+     "FAIL: 6 failures: ['OBSTRUCTION_LANDING']",
+     "FAIL: fire flight did not divert"
+    ],
+    "failures": 6,
+    "must": true
+   },
+   "s13_medical_bunching": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s14_hydraulic_followers": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s15_nordo": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": false
+   },
+   "s16_two_emergencies": {
+    "passed": false,
+    "notes": [
+     "FAIL: 1 failures: ['WAKE_LOSS']"
+    ],
+    "failures": 1,
+    "must": true
+   },
+   "s17_bird_strike": {
+    "passed": false,
+    "notes": [
+     "FAIL: 4 failures: ['OBSTRUCTION_LANDING']",
+     "FAIL: landed on the debris",
+     "FAIL: engine-out flight not first to land after the block"
+    ],
+    "failures": 4,
+    "must": false
+   }
+  },
+  "ppo_no_predictor": {
+   "s01_clear": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s02_bunching": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s03_touchdown_blocked": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s04_late_block": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s05a_reduced_on": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s05b_reduced_off": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s06_unknown": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s07a_lowfuel_block_clears": {
+    "passed": true,
+    "notes": [
+     "info: landed with 21.30 min"
+    ],
+    "failures": 0,
+    "must": true
+   },
+   "s07b_lowfuel_block_long": {
+    "passed": false,
+    "notes": [
+     "FAIL: did not divert"
+    ],
+    "failures": 0,
+    "must": true
+   },
+   "s08_slow_vacate": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s09_prediction_error": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s10_engine_failure": {
+    "passed": false,
+    "notes": [
+     "FAIL: 1 failures: ['WAKE_LOSS']"
+    ],
+    "failures": 1,
+    "must": true
+   },
+   "s11_fire_clear": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s12_fire_long_block": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s13_medical_bunching": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s14_hydraulic_followers": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": true
+   },
+   "s15_nordo": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": false
+   },
+   "s16_two_emergencies": {
+    "passed": false,
+    "notes": [
+     "FAIL: 1 failures: ['WAKE_LOSS']"
+    ],
+    "failures": 1,
+    "must": true
+   },
+   "s17_bird_strike": {
+    "passed": true,
+    "notes": [],
+    "failures": 0,
+    "must": false
+   }
+  }
+ },
+ "demo_reason": {
+  "ppo_failures": 116,
+  "rule_based_failures": 75,
+  "ppo_passes_all_must": false
+ },
+ "demo_controller": "rule_based"
+}
