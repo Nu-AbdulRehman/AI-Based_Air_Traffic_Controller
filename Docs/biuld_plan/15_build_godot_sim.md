@@ -1,6 +1,6 @@
 # Build Guide: Realistic ATL Simulator in Godot 4 + CV Dataset from Simulator Frames
 
-**Status: approved direction 5 Dec 2026. Phases 0 and 1 done (5 Dec 2026); phase 2 next.**
+**Status: approved direction 5 Dec 2026. Phases 0, 1 and 2 done (5 Dec 2026), plus real terrain and forest; phase 3 (weather) next.**
 **Related docs:** `14_build_desktop_sim.md` (current Panda3D viewer, replaced by this), `12_handoffs.md` (CV contract), `08_build_simulator.md` (engine and run folder).
 
 ## 1. Why
@@ -61,7 +61,7 @@ CNN/data/sim/
 |---|---|---|
 | 0 ✅ | Godot 4 installed (portable, in `tools/`, not in git), project `atc_godot/` opens, test scene renders on the RTX 3050 | Vulkan Forward+, about 143 FPS |
 | 1 ✅ | ATL airfield from OSM, runway 27L with markings, PBR ground, sky with sun / moon, day-night cycle, airport lights | screenshots at 4 times of day; sun and moon match real 15 Dec 2024 values (sunrise about 07:35, noon sun 32.5°, full moon) |
-| 2 | Assets: aircraft, vehicles, debris, with `CREDITS.md` | screenshots; licence list |
+| 2 ✅ | Real terrain (AWS Terrain Tiles) with about 546k trees (procedural pines and bare hardwoods, billboards far away); procedural airliners (E175, A320, B777, 6 neutral liveries, lights, gear), 6 ground vehicles (ARFF, follow-me, ops pickup, fuel truck, tug with carts, sweeper), 15 debris types (12 Poly Haven CC0 scans + panel, cone, bird); `CREDITS.md` updated | `img/phase2_*.png`; 69 to 125 FPS; run with `-- --props --views=fleet,jets,fod,forest` |
 | 3 | Weather from real METAR: rain, fog, thunderstorm | screenshots in each weather |
 | 4 | Python to Godot link: live runs and replays drawn in Godot; Streamlit "Open 3D simulator" starts Godot | live run matches the run folder |
 | 5 | Dataset generator with the 2 cameras and labels | class and condition balance report; sample grid image |

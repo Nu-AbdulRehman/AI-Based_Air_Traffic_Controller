@@ -35,7 +35,6 @@ func _ready() -> void:
 	runways = data["runways"]
 	lights_mat = ShaderMaterial.new()
 	lights_mat.shader = load("res://shaders/lights.gdshader")
-	build_ground()
 	build_polys(data["aprons"], pbr("brushed_concrete", 6.0, Color(0.8, 0.84, 0.92)), 0.04)
 	build_taxiways(data["taxiways"])
 	for r in data["runways"]:
@@ -44,16 +43,6 @@ func _ready() -> void:
 	if data["tower"] != null:
 		build_tower(data["tower"])
 	build_apron_floods(data["aprons"])
-
-
-func build_ground() -> void:
-	var g := MeshInstance3D.new()
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(60000, 60000)
-	g.mesh = pm
-	g.position = Vector3(-1200, -0.02, -1000)
-	g.material_override = pbr("grass_ground", 5.0, Color(0.55, 0.78, 0.42))
-	add_child(g)
 
 
 # --- flat polygons (aprons) --------------------------------------------------------------------
@@ -286,6 +275,8 @@ func build_buildings(bs: Array) -> void:
 		for p in bd["pts"]:
 			pts.append(Vector2(p[0], -p[1]))
 		var h := float(bd["h"])
+		var y0 := float(bd.get("y", 0.0)) - 2.0         # sink 2 m into the ground so slopes leave no gap
+		h += 2.0
 		var kind: String = "terminal" if bd["kind"] in ["terminal", "hangar"] else "other"
 		var ws: SurfaceTool = walls[kind]
 		var sgn := 1.0 if signed_area(pts) > 0.0 else -1.0
@@ -294,11 +285,11 @@ func build_buildings(bs: Array) -> void:
 			var p0 := pts[i]; var p1 := pts[(i + 1) % n]
 			var e := p1 - p0
 			var nrm := Vector3(e.y, 0, -e.x).normalized() * sgn      # outward normal of this wall
-			var b0 := Vector3(p0.x, 0, p0.y); var b1 := Vector3(p1.x, 0, p1.y)
+			var b0 := Vector3(p0.x, y0, p0.y); var b1 := Vector3(p1.x, y0, p1.y)
 			var t0 := b0 + Vector3(0, h, 0); var t1 := b1 + Vector3(0, h, 0)
 			tri(ws, b0, b1, t1, nrm)
 			tri(ws, b0, t1, t0, nrm)
-		cap(roofs, pts, h)
+		cap(roofs, pts, y0 + h)
 	var term := facade(Color(0.78, 0.8, 0.82), 0.6, 5.0)       # terminals and hangars: tall glazing
 	var other := facade(Color(0.72, 0.7, 0.66), 0.35, 3.2)
 	var roof := pbr("brushed_concrete", 10.0, Color(0.6, 0.6, 0.62))
@@ -329,6 +320,7 @@ func build_tower(t: Dictionary) -> void:
 	for p in t["pts"]:
 		c += w(p)
 	c /= float(t["pts"].size())
+	c.y = float(t.get("y", 0.0))
 	var h := float(t["h"])
 	var shaft := MeshInstance3D.new()
 	var cy := CylinderMesh.new()
@@ -377,3 +369,6 @@ func set_night(level: float) -> void:
 		f.set_shader_parameter("night", level)
 	for l in flood_lights:
 		l.light_energy = 6.0 * level
+	for ac in get_tree().get_nodes_in_group("aircraft"):
+		ac.set_lights(level, true)
+	load("res://scripts/vehicles.gd").set_night(level)

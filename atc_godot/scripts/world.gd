@@ -9,12 +9,18 @@ const VIEWS := {
 	"overview": [Vector3(-1300, 900, 1700), Vector3(-1300, 0, -800)],   # whole airfield from the south
 	"top": [Vector3(-60, 160, 0.1), Vector3(-60, 0, 0)],                 # straight down on the 27L threshold
 	"markings": [Vector3(40, 9, 18), Vector3(-260, 0, 0)],              # low over the 27L threshold: bars, "27L", touchdown zone
+	"forest": [Vector3(2600, 60, 900), Vector3(400, 0, -300)],           # east of the field: real terrain and woods
+	"debris": [Vector3(-50, 2.5, 14), Vector3(-110, 0, -2)],             # runway camera height over the FOD test strip
+	"fleet": [Vector3(-230, 9, 70), Vector3(-330, 0, 25)],  
+	"fod": [Vector3(-64, 1.4, 4), Vector3(-80, 0.2, 0)],                  # close-up of the first debris pieces
+	"jets": [Vector3(-480, 14, 55), Vector3(-640, 4, 0)],               # aircraft and vehicles on 27L
 	"terminal": [Vector3(-900, 60, -400), Vector3(-1300, 10, -1300)],   # concourses from the 27L side
 }
 
 var env: Environment
 var sky: Node3D
 var airport: Node3D
+var terrain: Node3D
 var cam: Camera3D
 var hud: Label
 var clock_running := false
@@ -37,9 +43,14 @@ func _ready() -> void:
 	we.environment = env
 	add_child(we)
 
+	terrain = Node3D.new()
+	terrain.set_script(load("res://scripts/terrain.gd"))
+	add_child(terrain)
 	airport = Node3D.new()
 	airport.set_script(load("res://scripts/airport.gd"))
 	add_child(airport)
+	if cli_args().has("props"):
+		place_props()
 	sky = Node3D.new()
 	sky.set_script(load("res://scripts/sky_time.gd"))
 	add_child(sky)
@@ -67,6 +78,35 @@ func _ready() -> void:
 		shots(args)
 
 
+func place_props() -> void:
+	"""Phase 2 showcase on 27L: aircraft, ground vehicles and every debris type (runway runs west, -x)."""
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var west := Basis(Vector3.UP, PI / 2)                 # model forward (-z) to runway heading 270 (-x)
+	var ac_script: Script = load("res://scripts/aircraft.gd")
+	for spec in [["A320", -560.0, 0.0, 0], ["B777", -760.0, 0.0, 1], ["E175", -380.0, 70.0, 2]]:
+		var ac: Node3D = ac_script.new()
+		ac.build(spec[0], spec[3])
+		ac.transform = Transform3D(west, Vector3(spec[1], ac.ground_offset, spec[2]))
+		ac.add_to_group("aircraft")
+		airport.add_child(ac)
+	var veh: Script = load("res://scripts/vehicles.gd")
+	var x := -260.0
+	for k in veh.KINDS:
+		var v: Node3D = veh.make(k, rng)
+		v.transform = Transform3D(west, Vector3(x, 0, 32))
+		airport.add_child(v)
+		x -= 22.0
+	var deb: Script = load("res://scripts/debris.gd")
+	var i := 0
+	for n in deb.names():
+		var d: Node3D = deb.make(n, rng)
+		d.position = Vector3(-70 - 6.0 * i, 0, rng.randf_range(-12, 12))
+		d.rotation.y = rng.randf() * TAU
+		airport.add_child(d)
+		i += 1
+
+
 func cli_args() -> Dictionary:
 	var out := {}
 	for a in OS.get_cmdline_user_args():
@@ -83,6 +123,8 @@ func set_view(name: String) -> void:
 
 
 func shots(args: Dictionary) -> void:
+	while not terrain.ready_done:
+		await get_tree().process_frame
 	var dir: String = args["shots"]
 	DirAccess.make_dir_recursive_absolute(dir)
 	var times: PackedStringArray = String(args.get("times", "12:00")).split(",")
@@ -94,9 +136,13 @@ func shots(args: Dictionary) -> void:
 			sky.set_time(float(hm[0]) + float(hm[1]) / 60.0)
 			for i in 30:                     # let auto exposure, SSAO and shadows settle
 				await get_tree().process_frame
+			var t0 := Time.get_ticks_usec()
+			for i in 60:
+				await RenderingServer.frame_post_draw
+			var fps := 60.0e6 / float(Time.get_ticks_usec() - t0)
 			var path := "%s/%s_%s.png" % [dir, v, t.replace(":", "")]
 			get_viewport().get_texture().get_image().save_png(path)
-			print("saved ", path, "  ", sky.clock_text())
+			print("saved ", path, "  ", sky.clock_text(), "  fps %.0f" % fps)
 	get_tree().quit()
 
 
