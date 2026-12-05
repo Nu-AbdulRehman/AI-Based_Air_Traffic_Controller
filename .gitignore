@@ -64,3 +64,9 @@ graphify-out/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# --- Local tools (portable Godot etc.) ---
+tools/
+
+# --- Godot cache ---
+.godot/
