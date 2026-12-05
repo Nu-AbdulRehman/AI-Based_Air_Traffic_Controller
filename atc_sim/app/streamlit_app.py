@@ -181,6 +181,12 @@ with tab_run:
             stamp = time.strftime("%Y%m%d_%H%M%S")
             vout = RUNS / f"viewer_{run_key(args)}_{stamp}"
             launch_viewer(["--setup", json.dumps(args), "--out", str(vout)], out=vout)
+        if st.button("Open in realistic 3D (Godot)", help="Watch the run live at the real ATL airfield (Godot): real terrain, aircraft, "
+                     "runway obstructions, and the real weather and daylight of that December 2024 day. Chase a plane with F. "
+                     "The run is saved like any other run when the window closes."):
+            stamp = time.strftime("%Y%m%d_%H%M%S")
+            vout = RUNS / f"godot_{run_key(args)}_{stamp}"
+            launch_viewer(["--godot", "--setup", json.dumps(args), "--out", str(vout)], out=vout)
         viewer_status()
     with main:
         shown = st.session_state.get("show_run")
@@ -216,6 +222,8 @@ with tab_run:
             st.iframe(replay_html(out, replay_version()), height=REPLAY_H)
             if st.button("Open this replay in the desktop simulator", help="Same replay in the Panda3D window (smoother, larger)."):
                 launch_viewer(["--replay", str(out)])
+            if st.button("Open this replay in realistic 3D (Godot)", help="Same replay at the real ATL airfield with real weather."):
+                launch_viewer(["--godot", "--replay", str(out)])
             t1, t2, t3, t4 = st.tabs(["Instruction log", "Landings", "Events", "Reward terms"])
             ins = pd.read_csv(Path(out) / "instructions.csv")
             t1.dataframe(ins[["time", "flight_id", "text", "rationale", "target_slot", "status", "fallback"]], width="stretch", height=300)

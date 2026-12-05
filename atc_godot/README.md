@@ -14,6 +14,13 @@ Screenshots without touching the window:
 tools/godot/Godot_v4.7.2-stable_win64_console.exe --path atc_godot -- --shots=<dir> --times=07:40,12:00,17:40,21:00 --views=approach,markings,terminal,overview,top
 ```
 
+## Driven by the simulator
+```bash
+cd atc_sim && python -m atc.viewer --godot [--replay runs/<run>] [--speed 60]
+```
+Python starts Godot with `-- --link=<port>` and streams aircraft, runway blocks, clock and weather (`atc_sim/atc/godot_link.py`,
+`scripts/link.gd`). Keys: `F` chase the next aircraft, `1`-`4` views. Streamlit has the same as "Open in realistic 3D (Godot)".
+
 ## Rebuild the airport layout
 ```bash
 cd atc_sim && python scripts/build_atl_layout.py      # OpenStreetMap -> atc_godot/data/atl_layout.json

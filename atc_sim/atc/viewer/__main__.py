@@ -4,6 +4,7 @@
   python -m atc.viewer --policy fixed_path                 same traffic, no controller (planes fly their planned route)
   python -m atc.viewer --scenario s03_touchdown_blocked    live run of a hand-written scenario
   python -m atc.viewer --replay runs/demo_rb               replay a finished run folder
+  python -m atc.viewer --godot [--replay RUN]              same, drawn in the realistic Godot renderer (atc_godot)
   python -m atc.viewer --train                             train PPO from scratch in the background and watch it learn
   python -m atc.viewer --watch-training runs/train_live_X/live   watch a training started with atc.rl.train --live
 
@@ -43,6 +44,7 @@ def parse(argv=None):
     ap.add_argument("--keep-training", action="store_true", help="--train: keep training when the window closes")
     ap.add_argument("--greedy", action="store_true", help="watching training: take each snapshot's most likely action "
                     "instead of sampling actions like training does (trial and error)")
+    ap.add_argument("--godot", action="store_true", help="draw in the realistic Godot renderer (atc_godot) instead of the Panda3D window")
     ap.add_argument("--paused", action="store_true", help="start paused")
     ap.add_argument("--size", default="1600x900", help="window size WxH")
     ap.add_argument("--screenshot", metavar="PNG", help="render offscreen, save one image and exit (testing)")
@@ -128,6 +130,17 @@ def main(argv=None):
     a = parse(argv)
     if a.speed is None:
         a.speed = 60 if (a.train or a.watch_training) else 30
+    if a.godot:
+        from .. import godot_link
+        try:
+            src = make_source(a)
+            return godot_link.run(src, speed=a.speed)
+        except (FileNotFoundError, ValueError, RuntimeError) as e:
+            print(f"viewer: {e}", file=sys.stderr)
+            return 2
+        finally:
+            if "src" in locals():
+                src.close()
     from .app import configure
     w, h = (int(v) for v in a.size.lower().split("x"))
     configure((w, h), offscreen=bool(a.screenshot))

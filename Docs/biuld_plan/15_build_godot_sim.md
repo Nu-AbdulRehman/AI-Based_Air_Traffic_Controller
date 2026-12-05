@@ -1,6 +1,6 @@
 # Build Guide: Realistic ATL Simulator in Godot 4 + CV Dataset from Simulator Frames
 
-**Status: approved direction 5 Dec 2026. Phases 0, 1 and 2 done (5 Dec 2026), plus real terrain and forest; phase 3 (weather) done; phase 4 (Python link) next.**
+**Status: approved direction 5 Dec 2026. Phases 0, 1 and 2 done (5 Dec 2026), plus real terrain and forest; phases 3 (weather) and 4 (Python link) done; phase 5 (dataset generator) next.**
 **Related docs:** `14_build_desktop_sim.md` (current Panda3D viewer, replaced by this), `12_handoffs.md` (CV contract), `08_build_simulator.md` (engine and run folder).
 
 ## 1. Why
@@ -63,7 +63,7 @@ CNN/data/sim/
 | 1 ✅ | ATL airfield from OSM, runway 27L with markings, PBR ground, sky with sun / moon, day-night cycle, airport lights | screenshots at 4 times of day; sun and moon match real 15 Dec 2024 values (sunrise about 07:35, noon sun 32.5°, full moon) |
 | 2 ✅ | Real terrain (AWS Terrain Tiles) with about 546k trees (procedural pines and bare hardwoods, billboards far away); procedural airliners (E175, A320, B777, 6 neutral liveries, lights, gear), 6 ground vehicles (ARFF, follow-me, ops pickup, fuel truck, tug with carts, sweeper), 15 debris types (12 Poly Haven CC0 scans + panel, cone, bird); `CREDITS.md` updated | `img/phase2_*.png`; 69 to 125 FPS; run with `-- --props --views=fleet,jets,fod,forest` |
 | 3 ✅ | Weather from the real 2024 ATL METARs (8,777 reports): cloud deck at the reported base and cover, fog from the reported visibility, rain streaks (intensity from `-` / `+`, slanted by wind), wet runway, terrain and aircraft, darker storm light, lightning flashes; real date and time also drive sun, moon and EST / EDT | `img/phase3_weather.png`, `img/phase3_lightning.png`; about 118 FPS in heavy rain; run with `-- --metars=2024-07-28T13:52 [--flash]`, R key = random real METAR |
-| 4 | Python to Godot link: live runs and replays drawn in Godot; Streamlit "Open 3D simulator" starts Godot | live run matches the run folder |
+| 4 ✅ | `python -m atc.viewer --godot` (all viewer options, live or `--replay`): Python streams one JSON line per frame over 127.0.0.1 (`atc/godot_link.py`), Godot draws it (`scripts/link.gd`): aircraft (heavy = B777, medium = A320 / E175), runway blocks per segment (debris, vehicle, disabled aircraft, wreck), the run's real December 2024 day and hour with that hour's METAR; F = chase camera. Run folders now store the traffic day and start hour. Streamlit: "Open in realistic 3D (Godot)" for live runs and replays. Camera capture moves to phase 5 | `img/phase4_*.png`; live run saved and read back (12 / 12 landed); `tests/test_godot_link.py` |
 | 5 | Dataset generator with the 2 cameras and labels | class and condition balance report; sample grid image |
 | 6 | After the CV model is trained: CV source `godot_cnn` (camera frames to CNN to RL) | scenario tests S1-S17 pass with the real CV |
 

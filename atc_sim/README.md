@@ -24,6 +24,7 @@ python -m atc.viewer                                     # random scenario seed 
 python -m atc.viewer --policy fixed_path                 # no controller: planes fly their planned route, react to nothing
 python -m atc.viewer --scenario s03_touchdown_blocked    # one of the 17 hand-written scenarios
 python -m atc.viewer --replay runs/demo_rb               # replay any finished run folder
+python -m atc.viewer --godot                             # same run in the realistic Godot renderer (real ATL, real weather; add --replay RUN)
 python -m atc.viewer --help                              # all options (speed, window size, --out, --no-save)
 ```
 - **Controls:** space = play / pause, keys 1-5 or the buttons = 5 / 10 / 30 / 60 / 120×, click a plane / label / traffic row

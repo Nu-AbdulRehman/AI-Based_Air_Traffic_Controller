@@ -15,6 +15,7 @@ const VIEWS := {
 	"debris": [Vector3(-50, 2.5, 14), Vector3(-110, 0, -2)],             # runway camera height over the FOD test strip
 	"fleet": [Vector3(-230, 9, 70), Vector3(-330, 0, 25)],  
 	"fod": [Vector3(-64, 1.4, 4), Vector3(-80, 0.2, 0)],                  # close-up of the first debris pieces
+	"touchdown": [Vector3(-650, 30, 160), Vector3(-1050, 0, 0)],          # the touchdown segment of 27L from the south side
 	"jets": [Vector3(-480, 14, 55), Vector3(-640, 4, 0)],               # aircraft and vehicles on 27L
 	"terminal": [Vector3(-900, 60, -400), Vector3(-1300, 10, -1300)],   # concourses from the 27L side
 }
@@ -24,6 +25,8 @@ var sky: Node3D
 var airport: Node3D
 var terrain: Node3D
 var weather: Node3D
+var link: Node                         # link.gd when started by Python (-- --link=<port>)
+var follow := ""                        # id of the aircraft the camera chases (F key)
 var cam: Camera3D
 var hud: Label
 var clock_running := false
@@ -80,6 +83,36 @@ func _ready() -> void:
 	add_child(layer)
 
 	var args := cli_args()
+	if args.has("link"):
+		link = Node.new()
+		link.set_script(load("res://scripts/link.gd"))
+		link.world = self
+		add_child(link)
+		while not terrain.ready_done:
+			await get_tree().process_frame
+		if args.has("wx"):
+			link.pinned_wx = String(args["wx"]).replace("T", " ")
+		link.connect_to(int(args["link"]))
+		if args.has("view"):
+			set_view(args["view"])
+		if args.has("follow"):                 # chase this aircraft (or the first one) once it exists
+			var want := String(args["follow"])
+			while not link.planes.has(want) and (want != "" or link.planes.is_empty()):
+				await get_tree().process_frame
+			follow = want if want != "" else link.plane_ids()[0]
+		if args.has("look-block"):             # frame the first runway obstruction from close by, at runway camera height
+			while link.blocks.is_empty():
+				await get_tree().process_frame
+			var b: Node3D = link.blocks.values()[0]
+			var d: float = {"debris": 6.0, "ground_vehicle": 40.0, "aircraft": 85.0, "wreck": 55.0}.get(b.get_meta("cls"), 30.0)
+			cam.position = b.position + Vector3(d, d * 0.22 + 1.5, d * 0.45)
+			cam.look_at(b.position + Vector3(0, 0.5, 0))
+			look = Vector2(cam.rotation.y, cam.rotation.x)
+		if args.has("snap"):                   # testing: save one frame after N seconds, then quit
+			await get_tree().create_timer(float(args.get("snap-after", "15"))).timeout
+			get_viewport().get_texture().get_image().save_png(args["snap"])
+			print("snap ", args["snap"], "  ", hud.text.replace("\n", " | "))
+			get_tree().quit()
 	if args.has("shots"):
 		hud.visible = false
 		shots(args)
@@ -175,6 +208,11 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_2: set_view("threshold")
 			KEY_3: set_view("overview")
 			KEY_4: set_view("terminal")
+			KEY_F:                                    # chase the next aircraft; F on the last one = free camera
+				if link != null:
+					var ids: Array = link.plane_ids()
+					var i := ids.find(follow)
+					follow = ids[i + 1] if i + 1 < ids.size() else ""
 			KEY_R: weather.set_metar(["2024-07-28 13:52", "2024-03-22 12:52", "2024-12-28 12:52", "2024-01-01 12:52"][randi() % 4])
 
 
@@ -185,6 +223,18 @@ func _process(dt: float) -> void:
 		float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W)))
 	var speed := 400.0 if Input.is_key_pressed(KEY_SHIFT) else 60.0
 	cam.position += cam.basis * v * speed * dt
+	if follow != "" and link != null and not link.planes.has(follow):   # chased plane landed / left: take the next one
+		follow = "" if link.planes.is_empty() else link.plane_ids()[0]
+	if follow != "" and link != null and link.planes.has(follow):
+		var ac: Node3D = link.planes[follow]
+		var behind := ac.global_basis.z.normalized()           # model forward is -z
+		var want := ac.global_position + behind * 90.0 + Vector3.UP * 22.0
+		cam.position = want                                     # planes move fast at 30x: no lag
+		cam.look_at(ac.global_position + Vector3.UP * 4.0)
+		look = Vector2(cam.rotation.y, cam.rotation.x)
 	if clock_running:
 		sky.set_time(sky.hour + dt * 0.25)           # 1 real second = 15 sim minutes
+	if link != null:
+		hud.text = link.hud_text() + "\nF chase next aircraft" + (" (" + follow + ")" if follow != "" else "") + "   1-4 views   WASD/QE move (Shift fast)   right-drag look"
+		return
 	hud.text = sky.clock_text() + "\n[ ] time   T run clock   1-4 views   WASD/QE move (Shift fast)   right-drag look"

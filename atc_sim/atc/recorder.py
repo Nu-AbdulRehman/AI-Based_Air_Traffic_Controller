@@ -55,6 +55,7 @@ def write_run(folder, cfg, env, metrics, fmt, term_rows, scenario=None, extra=No
         json.dump(metrics, f, indent=1, default=str)
     cfgd = dict(cfg)
     cfgd["_run"] = dict(extra or {}, scenario=getattr(scenario, "name", None), modified_truth=bool(getattr(scenario, "modified_truth", False)),
+                        traffic={k: v for k, v in (getattr(scenario, "info", None) or {}).items() if k in ("airport", "day", "start_h")},
                         flights=[dict(flight_id=f.flight_id, weight=f.weight_class, spawn_s=f.spawn_s, actual_arrival_s=f.actual_arrival_s,
                                       eta_s=f.eta_s, entry_bearing_deg=f.entry_bearing_deg, entry_fuel_min=f.entry_fuel_min) for f in eng.sc.flights])
     with open(folder / "config.json", "w") as f:
