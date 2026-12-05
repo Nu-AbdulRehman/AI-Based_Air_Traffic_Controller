@@ -238,9 +238,7 @@
       35
     ],
     "airports": [
-      "ATL",
-      "DFW",
-      "ORD"
+      "ATL"
     ],
     "window_start_hours": [
       6,

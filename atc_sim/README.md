@@ -5,7 +5,7 @@ Everything of ours lives in this folder (see `Docs/biuld_plan/07_build_plan.md`)
 ## Quick start (from `atc_sim/`)
 ```bash
 source .venv/bin/activate
-python scripts/build_arrivals.py                       # join actual arrival times -> data/arrivals_dec.parquet
+python scripts/train_regression.py                     # regression module: download ATL data, train on GPU -> data/arrivals_dec.parquet
 python scripts/make_scenarios.py                       # writes config/scenarios/s01..s17
 python -m atc.run --seed 950001 --policy rule_based --out runs/demo   # one run + run folder
 pytest tests/                                          # unit tests + the 17 scenarios
@@ -53,7 +53,7 @@ python -m atc.viewer --help                              # all options (speed, w
 ## What exists
 | Part | Where |
 |---|---|
-| Data join, 100 % match of 76,403 rows | `scripts/build_arrivals.py` |
+| Regression module (XGBoost P10/P50/P90, ATL only, GPU train, GPU-or-CPU inference) | `atc/regression.py`, `scripts/train_regression.py`, `models/regression/` |
 | Simulator (1-D aircraft, fuel, runway, camera, tracker, events, tick loop) | `atc/sim/`, `atc/tracker.py` |
 | Complications C1-C14 + generator + solvability check | `atc/sim/complications.py`, `atc/sim/scenario.py` |
 | Gymnasium env, observation, masks, reward, curriculum | `atc/rl/` |
