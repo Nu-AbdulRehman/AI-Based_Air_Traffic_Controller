@@ -113,6 +113,19 @@ func _ready() -> void:
 			get_viewport().get_texture().get_image().save_png(args["snap"])
 			print("snap ", args["snap"], "  ", hud.text.replace("\n", " | "))
 			get_tree().quit()
+	if args.has("dataset"):                    # CV dataset generator (scripts/dataset.gd)
+		hud.visible = false
+		while not terrain.ready_done:
+			await get_tree().process_frame
+		var ds := Node.new()
+		ds.set_script(load("res://scripts/dataset.gd"))
+		ds.world = self
+		ds.out_dir = args["dataset"]
+		ds.n_groups = int(args.get("groups", "10"))
+		ds.first_id = int(args.get("first", "0"))
+		add_child(ds)
+		ds.run()
+		return
 	if args.has("shots"):
 		hud.visible = false
 		shots(args)

@@ -1,0 +1,197 @@
+# CV dataset generator (Docs/biuld_plan/15_build_godot_sim.md section 5; run by atc_sim/scripts/make_cv_dataset.py).
+#
+# Two pan-tilt-zoom cameras on 8 m masts 38 m south of the 27L centre line. Camera 1 stands at the threshold /
+# touchdown boundary and camera 2 at the mid / far-end boundary; each turns to a watch zone in each of its two
+# segments (60 m either side of the mast, on the centre line) and zooms to about a 12 m wide view. One zone view =
+# one patch = one label: clear / debris / aircraft / vehicle (the CNN classes, CNN/data.py).
+#
+# One "group" = one scene setup: a real ATL METAR of the chosen weather kind (clear / rain / fog), a time of day of
+# the chosen kind (day / dusk / night) on that METAR's date, and one class per segment. Classes and conditions are
+# drawn from shuffled bags, so they stay balanced. Small camera shake and zoom changes per patch.
+extends Node
+
+const RUNWAY_M := 2743.0
+const SEGMENTS := ["threshold", "touchdown", "mid", "far_end"]
+const CLASSES := ["clear", "debris", "aircraft", "vehicle"]
+const CAMS := [Vector3(-686.0, 8.0, 38.0), Vector3(-2058.0, 8.0, 38.0)]   # mast heads; segments 0-1 and 2-3
+const ZONE_DX := 60.0                      # zone centre: this far along the runway from the mast
+const VIEW_M := 8.0                        # zoomed view width at the zone
+const WEATHERS := ["clear", "rain", "fog"]
+const TIMES := ["day", "dusk", "night"]
+
+var world: Node3D
+var out_dir := ""
+var n_groups := 10
+var first_id := 0
+var rng := RandomNumberGenerator.new()
+var metar_by_kind := {"clear": [], "rain": [], "fog": []}
+var placed: Array[Node3D] = []
+var bags := {}
+var lamp: SpotLight3D                      # camera floodlight (runway FOD cameras carry their own illuminator)
+var ac_script: Script = load("res://scripts/aircraft.gd")
+var veh: Script = load("res://scripts/vehicles.gd")
+var deb: Script = load("res://scripts/debris.gd")
+
+
+func weather_kind(m: Dictionary) -> String:
+	var wx := String(m["wx"])
+	if wx.contains("RA") or wx.contains("DZ") or wx.contains("TS"):
+		return "rain"
+	if (wx.contains("FG") or wx.contains("BR")) and float(m["vis_m"]) < 5000.0:
+		return "fog"
+	if wx == "" and float(m["vis_m"]) >= 9000.0:
+		return "clear"
+	return ""
+
+
+func draw(bag_name: String, items: Array) -> String:
+	"""Take the next item from a shuffled bag; refill when empty (exact balance every len(items) draws)."""
+	if not bags.has(bag_name) or bags[bag_name].is_empty():
+		var b := items.duplicate()
+		for i in range(b.size() - 1, 0, -1):
+			var j := rng.randi_range(0, i)
+			var t = b[i]; b[i] = b[j]; b[j] = t
+		bags[bag_name] = b
+	return bags[bag_name].pop_back()
+
+
+func run() -> void:
+	rng.seed = 1000 + first_id
+	for m in world.weather.metars:
+		var k := weather_kind(m)
+		if k != "":
+			metar_by_kind[k].append(m)
+	DirAccess.make_dir_recursive_absolute(out_dir + "/patches")
+	var csv_path := out_dir + "/labels.csv"
+	var new_file := not FileAccess.file_exists(csv_path)
+	var f := FileAccess.open(csv_path, FileAccess.READ_WRITE if not new_file else FileAccess.WRITE)
+	f.seek_end()
+	if new_file:
+		f.store_line("path,label,split,source,id,segment,camera,time_of_day,local_time,weather,metar_time,metar_wx,sun_alt,object_model,group")
+	world.cam.fov = 10.0
+	lamp = SpotLight3D.new()
+	lamp.light_color = Color(1.0, 0.97, 0.9)
+	lamp.spot_range = 150.0
+	lamp.spot_angle = 6.0
+	lamp.shadow_enabled = true
+	world.cam.add_child(lamp)
+	var t0 := Time.get_ticks_msec()
+	for g in range(first_id, first_id + n_groups):
+		var rows := await make_group(g)
+		for r in rows:
+			f.store_line(",".join(r))
+		f.flush()
+		if (g - first_id + 1) % 25 == 0:
+			var rate := float(g - first_id + 1) / ((Time.get_ticks_msec() - t0) / 1000.0)
+			print("dataset: %d / %d groups  (%.1f groups/s)" % [g - first_id + 1, n_groups, rate])
+	f.close()
+	print("dataset: done, %d groups -> %s" % [n_groups, out_dir])
+	get_tree().quit()
+
+
+func make_group(g: int) -> Array:
+	var wkind := draw("weather", WEATHERS)
+	var tkind := draw("time", TIMES)
+	var pool: Array = metar_by_kind[wkind]
+	var m: Dictionary = pool[rng.randi() % pool.size()]
+	var date := String(m["t"]).split(" ")[0].split("-")
+	var sky: Node = world.sky
+	sky.year = int(date[0]); sky.month = int(date[1]); sky.day = int(date[2])
+	sky.set_time(12.0)                                      # updates EST / EDT for this date
+	var hour := pick_hour(tkind)
+	for n in placed:
+		n.queue_free()
+	placed.clear()
+	var models := []
+	var labels := []
+	for s in 4:
+		var cls := draw("class", CLASSES)
+		labels.append(cls)
+		models.append(place(cls, zone_centre(s)))
+	world.weather.set_state(m)
+	sky.set_time(hour)
+	lamp.light_energy = 60.0 * (1.0 - smoothstep(-10.0, -3.0, sky.sun_alt))   # on after sunset
+	for i in 3:                                            # new objects, light and fog settle
+		await RenderingServer.frame_post_draw
+	var split := "train"
+	var h := absi(hash("group%d" % g)) % 100
+	if h >= 90:
+		split = "test"
+	elif h >= 80:
+		split = "val"
+	var rows := []
+	for s in 4:
+		aim(s)
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		var name := "%06d_%s.png" % [g, SEGMENTS[s]]
+		world.get_viewport().get_texture().get_image().save_png(out_dir + "/patches/" + name)
+		rows.append(["data/sim/patches/" + name, labels[s], split, "godot_sim", "%06d" % g, SEGMENTS[s], "cam%d" % (s / 2 + 1),
+					 tkind, "%s-%02d-%02dT%02d:%02d" % [sky.year, sky.month, sky.day, int(hour), int(fmod(hour, 1.0) * 60.0)], wkind, String(m["t"]).replace(" ", "T"), String(m["wx"]).replace(" ", "_"), "%.1f" % sky.sun_alt,
+					 models[s], "g%06d" % g])
+	return rows
+
+
+func pick_hour(kind: String) -> float:
+	"""A random local hour on the current date whose sun height fits day (> 15 deg), dusk (-6..6) or night (< -12)."""
+	var sky: Node = world.sky
+	var ok: Array[float] = []
+	var h := 0.0
+	while h < 24.0:
+		sky.hour = h
+		var alt := rad_to_deg(sky.sun_altaz().x)
+		if (kind == "day" and alt > 15.0) or (kind == "dusk" and alt > -6.0 and alt < 6.0) or (kind == "night" and alt < -12.0):
+			ok.append(h)
+		h += 0.1
+	return ok[rng.randi() % ok.size()] + rng.randf_range(0.0, 0.1)
+
+
+func zone_centre(s: int) -> Vector3:
+	var cam: Vector3 = CAMS[s / 2]
+	var dx := -ZONE_DX if s % 2 == 1 else ZONE_DX           # threshold side is east (+x) of camera 1
+	return Vector3(cam.x + dx + rng.randf_range(-4.0, 4.0), 0.08, rng.randf_range(-7.0, 7.0))
+
+
+func aim(s: int) -> void:
+	"""Point the mast camera at zone s with a little shake and zoom variation."""
+	var cam: Camera3D = world.cam
+	var mast: Vector3 = CAMS[s / 2]
+	var dx := -ZONE_DX if s % 2 == 1 else ZONE_DX
+	var target := Vector3(mast.x + dx, 0.0, 0.0) + Vector3(rng.randf_range(-1.5, 1.5), rng.randf_range(-0.3, 0.6), rng.randf_range(-1.5, 1.5))
+	cam.position = mast + Vector3(rng.randf_range(-0.05, 0.05), rng.randf_range(-0.05, 0.05), 0.0)
+	cam.look_at(target)
+	var dist := mast.distance_to(target)
+	cam.fov = rad_to_deg(2.0 * atan(VIEW_M * rng.randf_range(0.85, 1.2) / 2.0 / dist))
+
+
+func place(cls: String, p: Vector3) -> String:
+	"""Put an object of class `cls` in a watch zone (around point p). Returns the model name."""
+	var node: Node3D
+	var model := "none"
+	match cls:
+		"clear":
+			return model
+		"debris":
+			var names: Array = deb.names()
+			model = names[rng.randi() % names.size()]
+			node = deb.make(model, rng)
+			node.position = p + Vector3(rng.randf_range(-1.8, 1.8), -0.08, rng.randf_range(-1.5, 1.5))
+			node.rotation.y = rng.randf() * TAU
+		"vehicle":
+			model = veh.KINDS[rng.randi() % veh.KINDS.size()]
+			node = veh.make(model, rng)
+			node.position = p + Vector3(rng.randf_range(-3.0, 3.0), -0.08, rng.randf_range(-2.0, 2.0))
+			node.rotation.y = rng.randf() * TAU
+		"aircraft":
+			model = ["E175", "A320", "B777"][rng.randi() % 3]
+			node = ac_script.new()
+			node.build(model, rng.randi())
+			var L: float = node.p["L"]
+			node.rotation.y = PI / 2 + rng.randf_range(-0.15, 0.15)       # lined up on 27L, nose west
+			node.position = Vector3(p.x - rng.randf_range(0.1, 0.9) * L, node.ground_offset, p.z * 0.4)
+			node.set_gear(true)
+	world.airport.add_child(node)
+	if cls == "aircraft":
+		node.add_to_group("aircraft")
+	placed.append(node)
+	return model

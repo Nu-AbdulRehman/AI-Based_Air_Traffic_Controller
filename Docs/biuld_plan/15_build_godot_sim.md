@@ -1,6 +1,6 @@
 # Build Guide: Realistic ATL Simulator in Godot 4 + CV Dataset from Simulator Frames
 
-**Status: approved direction 5 Dec 2026. Phases 0, 1 and 2 done (5 Dec 2026), plus real terrain and forest; phases 3 (weather) and 4 (Python link) done; phase 5 (dataset generator) next.**
+**Status: approved direction 5 Dec 2026. Phases 0, 1 and 2 done (5 Dec 2026), plus real terrain and forest; phases 3 (weather), 4 (Python link) and 5 (dataset generator) done; phase 6 (CV integration) after the CNN is trained.**
 **Related docs:** `14_build_desktop_sim.md` (current Panda3D viewer, replaced by this), `12_handoffs.md` (CV contract), `08_build_simulator.md` (engine and run folder).
 
 ## 1. Why
@@ -55,6 +55,17 @@ CNN/data/sim/
 - **Balanced** over classes and over day / dusk / night and clear / rain / fog.
 - `split` (train / val / test) is by `group` (one scene setup), so near-identical frames never land in both train and test.
 - Target size: about 20,000 patches first; more if the CV model needs it.
+- **As built (phase 5):** the 2 cameras are pan-tilt-zoom cameras on 8 m masts 38 m south of the centre line
+  (camera 1 at the threshold / touchdown boundary, camera 2 at the mid / far-end boundary). Each turns to one watch zone
+  per segment (60 m either side of its mast) and zooms to about an 8 m wide view, so a 0.5 m object is still about
+  15 pixels in a 160 px CNN input. A floodlight on each camera switches on after sunset (real FOD cameras carry one).
+  One zone view is one 256 x 256 patch with one label, so there is no separate wide `images/` folder.
+- Conditions: weather from a real ATL METAR of the drawn kind (clear: no weather and 9 km+ visibility; rain: RA / DZ / TS;
+  fog: FG / BR under 5 km); time of day drawn on that METAR's date from the sun height (day > 15 deg, dusk -6..6 deg,
+  night < -12 deg). Classes and conditions come from shuffled bags, so they are balanced exactly.
+- Split by group hash: 80 % train, 10 % val, 10 % test. `labels.csv` columns: path, label, split, source (`godot_sim`),
+  id, segment, camera, time_of_day, local_time, weather, metar_time, metar_wx, sun_alt, object_model, group.
+- Run: `cd atc_sim && python scripts/make_cv_dataset.py --groups 5000` (resumable; `--report-only` for the report).
 
 ## 6. Phases
 | Phase | Result | Check |
@@ -64,7 +75,7 @@ CNN/data/sim/
 | 2 ✅ | Real terrain (AWS Terrain Tiles) with about 546k trees (procedural pines and bare hardwoods, billboards far away); procedural airliners (E175, A320, B777, 6 neutral liveries, lights, gear), 6 ground vehicles (ARFF, follow-me, ops pickup, fuel truck, tug with carts, sweeper), 15 debris types (12 Poly Haven CC0 scans + panel, cone, bird); `CREDITS.md` updated | `img/phase2_*.png`; 69 to 125 FPS; run with `-- --props --views=fleet,jets,fod,forest` |
 | 3 ✅ | Weather from the real 2024 ATL METARs (8,777 reports): cloud deck at the reported base and cover, fog from the reported visibility, rain streaks (intensity from `-` / `+`, slanted by wind), wet runway, terrain and aircraft, darker storm light, lightning flashes; real date and time also drive sun, moon and EST / EDT | `img/phase3_weather.png`, `img/phase3_lightning.png`; about 118 FPS in heavy rain; run with `-- --metars=2024-07-28T13:52 [--flash]`, R key = random real METAR |
 | 4 ✅ | `python -m atc.viewer --godot` (all viewer options, live or `--replay`): Python streams one JSON line per frame over 127.0.0.1 (`atc/godot_link.py`), Godot draws it (`scripts/link.gd`): aircraft (heavy = B777, medium = A320 / E175), runway blocks per segment (debris, vehicle, disabled aircraft, wreck), the run's real December 2024 day and hour with that hour's METAR; F = chase camera. Run folders now store the traffic day and start hour. Streamlit: "Open in realistic 3D (Godot)" for live runs and replays. Camera capture moves to phase 5 | `img/phase4_*.png`; live run saved and read back (12 / 12 landed); `tests/test_godot_link.py` |
-| 5 | Dataset generator with the 2 cameras and labels | class and condition balance report; sample grid image |
+| 5 ✅ | Dataset generator (`atc_godot/scripts/dataset.gd`, `atc_sim/scripts/make_cv_dataset.py`): 2 PTZ mast cameras, 4 segment patches per scene, real METAR weather, balanced classes, times of day and weather | `CNN/data/sim/report.md`, `CNN/data/sim/sample_grid.png`, copy in `img/phase5_sample_grid.png` |
 | 6 | After the CV model is trained: CV source `godot_cnn` (camera frames to CNN to RL) | scenario tests S1-S17 pass with the real CV |
 
 ## 7. Risks
