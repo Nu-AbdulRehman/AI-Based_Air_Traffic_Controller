@@ -22,6 +22,7 @@ var ready_done := false
 
 
 func _ready() -> void:
+	add_to_group("terrain")
 	meta = JSON.parse_string(FileAccess.get_file_as_string(DATA + "terrain.json"))
 	n = int(meta["n"])
 	heights = FileAccess.get_file_as_bytes(DATA + "terrain.bin").to_float32_array()

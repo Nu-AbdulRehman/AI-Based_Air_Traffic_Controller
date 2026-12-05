@@ -13,4 +13,5 @@ Every third-party asset used by the simulator is listed here before it is used (
 | Pine Tree 01: twig and bark textures only (1K) | procedural loblolly pines and bare hardwoods | Poly Haven, https://polyhaven.com/a/pine_tree_01 | CC0 |
 | Debris scans (1K glTF): old_tyre, rusted_wheel_rim_01, vintage_suitcase, metal_toolbox, metal_tool_chest, metal_jerrycan, wooden_crate_01, cardboard_box_01, trashbag, cement_bag, Barrel_01, rock_07 | runway debris (FOD) | Poly Haven, https://polyhaven.com/models (fetched by `atc_sim/scripts/fetch_godot_assets.py`) | CC0 |
 | Aircraft, ground vehicles, metal panel, traffic cone, bird | `scripts/aircraft.gd`, `vehicles.gd`, `debris.gd` | built in code for this project (no third-party models, no airline branding) | project licence |
+| ATL METAR reports 2024 (present weather, visibility, clouds, wind) | `data/metar_atl_2024.json` | Iowa Environmental Mesonet ASOS archive, https://mesonet.agron.iastate.edu/request/download.phtml (built by `atc_sim/scripts/build_atl_metar.py`) | free public data (NOAA / FAA ASOS); attribution: "Iowa Environmental Mesonet" |
 | Godot Engine 4.7 | renderer | https://godotengine.org | MIT |

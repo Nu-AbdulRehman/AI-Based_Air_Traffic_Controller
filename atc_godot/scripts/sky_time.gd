@@ -4,13 +4,15 @@ extends Node3D
 
 const LAT := 33.6367
 const LON := -84.4281
-const TZ := -5.0                          # EST (December)
+var TZ := -5.0                            # EST; EDT (-4) between the 2024 DST dates, see apply()
 
 var env: Environment
 var sun: DirectionalLight3D               # lights the scene (off below the horizon)
 var sun_sky: DirectionalLight3D           # drives the physical sky only (twilight glow)
 var moon: DirectionalLight3D
 var airport: Node                          # has set_night(level)
+var weather: Node                          # weather.gd: on_light() after each update
+var cover := 0.0                           # cloud cover 0..1, dims direct sun
 var year := 2024
 var month := 12
 var day := 15
@@ -119,6 +121,8 @@ func moon_altaz() -> Vector2:
 
 
 func apply() -> void:
+	var md_ := month * 100 + day
+	TZ = -4.0 if md_ >= 310 and md_ < 1103 else -5.0       # US DST 2024: 10 Mar .. 3 Nov (METAR times are local clock)
 	var s := sun_altaz()
 	var m := moon_altaz()
 	sun_alt = rad_to_deg(s.x)
@@ -130,7 +134,7 @@ func apply() -> void:
 	sun_sky.light_energy = smoothstep(-14.0, 2.0, sun_alt)          # sky keeps a glow through civil / nautical twilight
 	moon.basis = Basis.looking_at(-md, Vector3.UP if absf(md.y) < 0.99 else Vector3.FORWARD)
 	var day_k := smoothstep(-4.0, 8.0, sun_alt)
-	sun.light_energy = 1.6 * smoothstep(-0.5, 8.0, sun_alt)
+	sun.light_energy = 1.6 * smoothstep(-0.5, 8.0, sun_alt) * (1.0 - 0.85 * cover * cover)
 	sun.light_color = Color(1.0, 0.55, 0.3).lerp(Color(1.0, 0.97, 0.92), smoothstep(0.0, 25.0, sun_alt))
 	sun.visible = sun_alt > -0.5
 	moon.light_energy = 0.12 * moon_illum * smoothstep(-2.0, 10.0, moon_alt) * (1.0 - day_k)
@@ -139,7 +143,8 @@ func apply() -> void:
 	# sky light: physical sky in daytime; blue twilight fill and faint moonlight after sunset
 	var twilight := smoothstep(-12.0, -1.0, sun_alt) * (1.0 - smoothstep(-1.0, 6.0, sun_alt))
 	env.ambient_light_sky_contribution = lerpf(0.25, 1.0, smoothstep(-2.0, 8.0, sun_alt))
-	env.ambient_light_color = Color(0.5, 0.56, 0.7)
+	env.ambient_light_color = Color(0.5, 0.56, 0.7).lerp(Color(0.62, 0.64, 0.67), cover)
+	env.ambient_light_sky_contribution *= 1.0 - 0.7 * cover          # overcast light is grey, not sky blue
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY if sun_alt > 3.0 else Environment.REFLECTION_SOURCE_DISABLED  # dark sky: no glossy sheen
 	env.ambient_light_energy = lerpf(1.0, 0.12 + 0.25 * moon_illum * smoothstep(0.0, 20.0, moon_alt), night) + 0.6 * twilight
 	# like a camera's auto exposure: open up in twilight, settle at night
@@ -149,9 +154,11 @@ func apply() -> void:
 	sm.night_sky = stars if sun_alt < -9.0 else null        # the physical sky adds the star map at all hours
 	if airport != null:
 		airport.set_night(night)
+	if weather != null:
+		weather.on_light()
 
 
 func clock_text() -> String:
 	var hh := int(hour)
 	var mm := int(round((hour - hh) * 60.0)) % 60
-	return "%04d-%02d-%02d %02d:%02d EST  sun %.1f°  moon %.1f° (%d%% lit)" % [year, month, day, hh, mm, sun_alt, moon_alt, int(moon_illum * 100)]
+	return "%04d-%02d-%02d %02d:%02d %s  sun %.1f°  moon %.1f° (%d%% lit)" % [year, month, day, hh, mm, "EDT" if TZ > -4.5 else "EST", sun_alt, moon_alt, int(moon_illum * 100)]

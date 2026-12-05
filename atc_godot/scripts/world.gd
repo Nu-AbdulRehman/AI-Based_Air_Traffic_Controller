@@ -1,5 +1,7 @@
 # Main scene: ATL airfield, sky / time of day, free camera, screenshot mode.
 # Interactive:  WASD / QE move (Shift = fast), right mouse drag = look, [ ] = -/+ 30 min, T = run the clock, 1-4 = views.
+#               R = a random real METAR (storm, rain, fog, clear).
+# Weather:      -- --metars=2024-07-28T13:52,... renders real date + time + weather (add --flash for lightning).
 # Screenshots:  Godot --path atc_godot -- --shots=<dir> --times=07:00,12:00,17:40,21:00 [--views=approach,threshold]
 extends Node3D
 
@@ -21,6 +23,7 @@ var env: Environment
 var sky: Node3D
 var airport: Node3D
 var terrain: Node3D
+var weather: Node3D
 var cam: Camera3D
 var hud: Label
 var clock_running := false
@@ -55,6 +58,10 @@ func _ready() -> void:
 	sky.set_script(load("res://scripts/sky_time.gd"))
 	add_child(sky)
 	sky.setup(env, airport)
+	weather = Node3D.new()
+	weather.set_script(load("res://scripts/weather.gd"))
+	add_child(weather)
+	weather.setup(env, sky, airport)
 
 	cam = Camera3D.new()
 	cam.far = 40000.0
@@ -128,19 +135,27 @@ func shots(args: Dictionary) -> void:
 	var dir: String = args["shots"]
 	DirAccess.make_dir_recursive_absolute(dir)
 	var times: PackedStringArray = String(args.get("times", "12:00")).split(",")
+	if args.has("metars"):                 # --metars=2024-07-28T13:52,... : real date, time and weather
+		times = String(args["metars"]).split(",")
 	var views: PackedStringArray = String(args.get("views", "threshold")).split(",")
 	for v in views:
 		set_view(v)
 		for t in times:
-			var hm := t.split(":")
-			sky.set_time(float(hm[0]) + float(hm[1]) / 60.0)
+			if t.contains("T"):
+				weather.set_metar(t.replace("T", " "))
+			else:
+				var hm := t.split(":")
+				sky.set_time(float(hm[0]) + float(hm[1]) / 60.0)
 			for i in 30:                     # let auto exposure, SSAO and shadows settle
 				await get_tree().process_frame
 			var t0 := Time.get_ticks_usec()
 			for i in 60:
 				await RenderingServer.frame_post_draw
 			var fps := 60.0e6 / float(Time.get_ticks_usec() - t0)
-			var path := "%s/%s_%s.png" % [dir, v, t.replace(":", "")]
+			if weather.thunder and args.has("flash"):
+				weather.strike()
+				await RenderingServer.frame_post_draw
+			var path := "%s/%s_%s.png" % [dir, v, t.replace(":", "").replace("-", "")]
 			get_viewport().get_texture().get_image().save_png(path)
 			print("saved ", path, "  ", sky.clock_text(), "  fps %.0f" % fps)
 	get_tree().quit()
@@ -160,6 +175,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_2: set_view("threshold")
 			KEY_3: set_view("overview")
 			KEY_4: set_view("terminal")
+			KEY_R: weather.set_metar(["2024-07-28 13:52", "2024-03-22 12:52", "2024-12-28 12:52", "2024-01-01 12:52"][randi() % 4])
 
 
 func _process(dt: float) -> void:
