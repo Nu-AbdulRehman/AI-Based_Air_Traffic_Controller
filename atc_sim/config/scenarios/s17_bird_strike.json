@@ -1,0 +1,86 @@
+{
+ "name": "s17_bird_strike",
+ "seed": 1,
+ "camera_seed": 7,
+ "reduced_ops_permitted": false,
+ "altn_open": true,
+ "flights": [
+  {
+   "flight_id": "S17-1",
+   "weight_class": "M",
+   "actual_arrival_s": 900,
+   "entry_bearing_deg": 0,
+   "eta_s": 900,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S17-2",
+   "weight_class": "M",
+   "actual_arrival_s": 1100,
+   "entry_bearing_deg": 35,
+   "eta_s": 1100,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S17-3",
+   "weight_class": "M",
+   "actual_arrival_s": 1300,
+   "entry_bearing_deg": -50,
+   "eta_s": 1300,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S17-4",
+   "weight_class": "M",
+   "actual_arrival_s": 1500,
+   "entry_bearing_deg": 70,
+   "eta_s": 1500,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S17-5",
+   "weight_class": "M",
+   "actual_arrival_s": 1700,
+   "entry_bearing_deg": -20,
+   "eta_s": 1700,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S17-6",
+   "weight_class": "M",
+   "actual_arrival_s": 1900,
+   "entry_bearing_deg": 55,
+   "eta_s": 1900,
+   "fuel_state": "normal"
+  }
+ ],
+ "complications": [
+  {
+   "type": "engine_out",
+   "flight_id": "S17-3",
+   "at": {
+    "flight_id": "S17-3",
+    "nm": 5
+   }
+  }
+ ],
+ "closures": [
+  {
+   "kind": "block",
+   "class": "debris",
+   "segment": "touchdown",
+   "at": {
+    "flight_id": "S17-3",
+    "nm": 5
+   },
+   "duration_s": 300
+  }
+ ],
+ "forced": {
+  "slow_vacate": [],
+  "pilot_go_around": []
+ },
+ "info": {
+  "note": "emulates C16: engine failure and debris at the same moment (C16 itself is not built)"
+ }
+}
