@@ -22,6 +22,7 @@
 | `biuld_plan/11_acceptance_tests.md` | The 17 scenarios as seeded tests (= demo script) and the other tests |
 | `biuld_plan/12_handoffs.md` | What we need from the regression and CV devs: file formats, deadlines, how we swap their files in |
 | `biuld_plan/13_rl_design.md` | **Approved RL spec (exact rules):** complications, fuel model, rewards and penalties, observation, actions, masks, training and evaluation settings |
+| `biuld_plan/14_build_desktop_sim.md` | **Built (D27):** live desktop 3D simulator (Panda3D + ImGui) + Streamlit as the dashboard; library choice, architecture, phases, outcome |
 
 ## What it is
 Course project: AI2002 Artificial Intelligence, Fall 2026, **Path A (software-based)**. Deadline **6 Dec 2026**.

@@ -39,6 +39,22 @@ Altitude is exaggerated about 5× so the glide slope is visible; the axis label 
 - Last resort: a three.js page inside `st.components.v1.html` reading the same run files. This also allows click-to-select. Keep `view3d/scene.py` reading only the run folder, so swapping renderers stays cheap.
 - Click-to-select in Plotly 3D is **not assumed to work**: the dropdown is the plan, click is a Stretch goal.
 
+**Desktop simulator (D27, `14_build_desktop_sim.md`):** a Panda3D window (`python -m atc.viewer`) now runs the simulation live and replays run folders. It shares `atc/view3d/common.py` with the browser page below. The Run tab has "Open in 3D simulator" and "Open this replay in the desktop simulator" buttons.
+
+**Outcome (renderer switched to three.js):** the Plotly replay was choppy, because every frame was a full redraw from 10 s keyframes. It also took about 2 s to build a 2.7 MB figure, and the runway was 2.2 NM inside a 90 NM scene. The app now uses `atc/view3d/web.py`, which builds one self-contained page from `static/replay.html` and the vendored `static/three.min.js` (r160, works offline). The page is shown with `st.iframe`. It still reads only the run folder. `scene.py` (Plotly) is kept as a fallback, but the app no longer calls it.
+- **Smooth playback:** runs at the display's frame rate (60 fps). The 5 s trace is interpolated every frame, including heading and bank. Speeds are 5–120×, default 30×. The simulator's go-around position jump is shown as a quick fade instead of a backwards flight. A landed aircraft rolls down the runway while it fades.
+- **Fixed camera:** placed behind the far end of runway 09, with no orbit or zoom. Only the lens adapts to the window width.
+- **Bigger runway:**
+  - It is drawn 0.2 NM wide.
+  - Markings are threshold keys, 09/27, touchdown-zone and aiming-point bars, and the centreline. Lights are edge, threshold and end lights, plus approach lights with a moving strobe.
+  - Distances up to 1.6 NM from the runway are true scale. Further out they are log-compressed, so 40 NM shows as about 5.7 NM. Range rings carry the true NM values.
+  - Altitude is exaggerated 1.6×.
+- **Status:**
+  - Blocked segment: amber stripes plus a "BLOCKED · class" tag. Amber replaces near-black, which is invisible on dark asphalt.
+  - Unknown: blue-grey stripes.
+  - Red / green / grey are unchanged.
+- **HUD:** inside the page. Click a plane, its label, or a row in the traffic list. The page also shows an event ticker, a runway-status chip and an fps counter. Space = play / pause, ←/→ = ±30 s.
+
 ## 2. App (`app/streamlit_app.py`)
 | Tab | Contents |
 |---|---|
