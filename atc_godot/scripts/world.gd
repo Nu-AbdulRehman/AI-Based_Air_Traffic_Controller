@@ -123,6 +123,7 @@ func _ready() -> void:
 		ds.out_dir = args["dataset"]
 		ds.n_groups = int(args.get("groups", "10"))
 		ds.first_id = int(args.get("first", "0"))
+		ds.hard_debris = args.has("hard-debris")
 		add_child(ds)
 		ds.run()
 		return

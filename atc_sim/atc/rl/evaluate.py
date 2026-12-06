@@ -29,6 +29,7 @@ CONTROLLERS = {
     "random": dict(policy="random", env={}),
     "fixed_path": dict(policy="fixed_path", env=dict(rule_masks=False)),   # no controller: planned route, no reactions
     "ppo_no_camera": dict(policy="ppo", env=dict(cv_source="assume_clear")),
+    "ppo_godot_cnn": dict(policy="ppo", env=dict(cv_source="godot_cnn")),     # phase 6: camera = CNN fine-tuned on Godot patches
     "ppo_no_predictor": dict(policy="ppo", env=dict(eta_source="scheduled")),
     "ppo_no_mask": dict(policy="ppo", model_dir="models/ppo_nomask", env=dict(rule_masks=False)),
 }

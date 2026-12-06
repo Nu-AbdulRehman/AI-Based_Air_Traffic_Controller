@@ -77,7 +77,7 @@ class Engine:
         if cv_source:
             cfg = dict(cfg)
             cfg["cv"] = dict(cfg["cv"], cv_source=cv_source)
-        self.cv = make_cv(cfg, sc.camera_seed)
+        self.cv = make_cv(cfg, sc.camera_seed, scenario=sc)
         self.tracker = Tracker(self.cfg, sc.reduced_ops_permitted)
         self.unknown_until = -1.0
         self.unknown_closure = None

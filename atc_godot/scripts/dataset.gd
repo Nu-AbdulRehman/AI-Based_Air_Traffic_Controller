@@ -18,11 +18,17 @@ const ZONE_DX := 60.0                      # zone centre: this far along the run
 const VIEW_M := 8.0                        # zoomed view width at the zone
 const WEATHERS := ["clear", "rain", "fog"]
 const TIMES := ["day", "dusk", "night"]
+# --hard-debris (phase 6): extra groups of only debris and clear zones, zoomed in tighter, with the debris the first CNN
+# missed most (test recall: metal panel 3%, toolbox 22%, bird 30%, tyre 31%, rock 45%, rim 50%) drawn 3 times as often
+const HARD := ["metal_panel", "metal_toolbox", "bird", "old_tyre", "rock_07", "rusted_wheel_rim_01"]
+const HARD_CLASSES := ["debris", "debris", "clear", "clear"]
+const HARD_VIEW_M := 6.0
 
 var world: Node3D
 var out_dir := ""
 var n_groups := 10
 var first_id := 0
+var hard_debris := false
 var rng := RandomNumberGenerator.new()
 var metar_by_kind := {"clear": [], "rain": [], "fog": []}
 var placed: Array[Node3D] = []
@@ -67,7 +73,7 @@ func run() -> void:
 	var f := FileAccess.open(csv_path, FileAccess.READ_WRITE if not new_file else FileAccess.WRITE)
 	f.seek_end()
 	if new_file:
-		f.store_line("path,label,split,source,id,segment,camera,time_of_day,local_time,weather,metar_time,metar_wx,sun_alt,object_model,group")
+		f.store_line("path,label,split,source,id,segment,camera,time_of_day,local_time,weather,metar_time,metar_wx,sun_alt,object_model,group,reaimed")
 	world.cam.fov = 10.0
 	lamp = SpotLight3D.new()
 	lamp.light_color = Color(1.0, 0.97, 0.9)
@@ -104,10 +110,12 @@ func make_group(g: int) -> Array:
 	placed.clear()
 	var models := []
 	var labels := []
+	var objs := []
 	for s in 4:
-		var cls := draw("class", CLASSES)
+		var cls := draw("class", HARD_CLASSES if hard_debris else CLASSES)
 		labels.append(cls)
 		models.append(place(cls, zone_centre(s)))
+		objs.append(placed.back() if cls != "clear" else null)
 	world.weather.set_state(m)
 	sky.set_time(hour)
 	lamp.light_energy = 60.0 * (1.0 - smoothstep(-10.0, -3.0, sky.sun_alt))   # on after sunset
@@ -122,13 +130,19 @@ func make_group(g: int) -> Array:
 	var rows := []
 	for s in 4:
 		aim(s)
+		# the zone view is about 8 m wide but debris can lie up to about 8 m to the side of the aim point: a debris patch
+		# without the debris in it is a wrong label (the first CNN's 50% debris recall). Re-aim at it when it is outside.
+		var reaimed := 0
+		if labels[s] == "debris" and not world.cam.is_position_in_frustum(objs[s].global_position):
+			reaimed = 1
+			world.cam.look_at(objs[s].global_position + Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(0.0, 0.4), rng.randf_range(-1.0, 1.0)))
 		await RenderingServer.frame_post_draw
 		await RenderingServer.frame_post_draw
 		var name := "%06d_%s.png" % [g, SEGMENTS[s]]
 		world.get_viewport().get_texture().get_image().save_png(out_dir + "/patches/" + name)
-		rows.append(["data/sim/patches/" + name, labels[s], split, "godot_sim", "%06d" % g, SEGMENTS[s], "cam%d" % (s / 2 + 1),
+		rows.append(["data/sim/patches/" + name, labels[s], split, "godot_sim_hard" if hard_debris else "godot_sim", "%06d" % g, SEGMENTS[s], "cam%d" % (s / 2 + 1),
 					 tkind, "%s-%02d-%02dT%02d:%02d" % [sky.year, sky.month, sky.day, int(hour), int(fmod(hour, 1.0) * 60.0)], wkind, String(m["t"]).replace(" ", "T"), String(m["wx"]).replace(" ", "_"), "%.1f" % sky.sun_alt,
-					 models[s], "g%06d" % g])
+					 models[s], "g%06d" % g, str(reaimed)])
 	return rows
 
 
@@ -161,7 +175,7 @@ func aim(s: int) -> void:
 	cam.position = mast + Vector3(rng.randf_range(-0.05, 0.05), rng.randf_range(-0.05, 0.05), 0.0)
 	cam.look_at(target)
 	var dist := mast.distance_to(target)
-	cam.fov = rad_to_deg(2.0 * atan(VIEW_M * rng.randf_range(0.85, 1.2) / 2.0 / dist))
+	cam.fov = rad_to_deg(2.0 * atan((HARD_VIEW_M if hard_debris else VIEW_M) * rng.randf_range(0.85, 1.2) / 2.0 / dist))
 
 
 func place(cls: String, p: Vector3) -> String:
@@ -173,6 +187,8 @@ func place(cls: String, p: Vector3) -> String:
 			return model
 		"debris":
 			var names: Array = deb.names()
+			if hard_debris:
+				names = names + HARD + HARD                   # hard models 3 times as likely
 			model = names[rng.randi() % names.size()]
 			node = deb.make(model, rng)
 			node.position = p + Vector3(rng.randf_range(-1.8, 1.8), -0.08, rng.randf_range(-1.5, 1.5))

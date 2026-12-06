@@ -1,6 +1,8 @@
 """Camera stand-ins (08 section 5). CVSource.frame(t, truth_classes, bad) -> list of 4
 (class, confidence) pairs, or None for a bad frame."""
 import csv
+import json
+import math
 from pathlib import Path
 
 from ..contracts import SEGMENTS
@@ -74,10 +76,85 @@ class PatchPoolCV:
         return out
 
 
-def make_cv(cfg, camera_seed, root=None):
+class GodotCNNCV(PatchPoolCV):
+    """Phase 6 (15_build_godot_sim.md): the runway CNN fine-tuned on Godot camera patches. Per segment and frame it
+    picks a held-out test patch (models/godot_cnn/test_predictions.csv) of the true class, rendered in the same time
+    of day (day / dusk / night, from the sun height at the run's local time) and weather (clear / rain / fog, from the
+    real ATL METAR of that hour), and returns the CNN's class and confidence for it."""
+
+    def __init__(self, cfg, camera_seed, path, scenario=None):
+        self.seed = camera_seed
+        self.pool = {}
+        with open(path, newline="") as f:
+            for row in csv.DictReader(f):
+                lab = self.CLASS_MAP[row["label"]]
+                item = (self.CLASS_MAP[row["pred_label"]], float(row["confidence"]))
+                self.pool.setdefault((lab, row["time_of_day"], row["weather"]), []).append(item)
+                self.pool.setdefault(lab, []).append(item)
+        info = getattr(scenario, "info", None) or {}
+        self.day = int(info.get("day") or 15)                      # same defaults as atc/godot_link.py clock_fn
+        self.h0 = float(info["start_h"]) if info.get("start_h") is not None else 12.0
+        self.metar = {m["t"][:13]: m for m in json.loads(METAR.read_text())}
+        self._cond = {}
+
+    def condition(self, t):
+        """(time_of_day, weather) at sim time t; cached per 10 minutes."""
+        key = int(t // 600)
+        if key not in self._cond:
+            hour = self.h0 + t / 3600.0
+            day = self.day + int(hour // 24)
+            hour %= 24
+            alt = sun_altitude(2024, 12, min(day, 31), hour)
+            tod = "day" if alt > 10 else ("night" if alt < -9 else "dusk")
+            m = self.metar.get(f"2024-12-{min(day, 31):02d} {int(hour):02d}") or {"wx": "", "vis_m": 16000}
+            self._cond[key] = (tod, metar_kind(m))
+        return self._cond[key]
+
+    def frame(self, t, truth, bad=False):
+        if bad:
+            return None
+        tod, wx = self.condition(t)
+        out = []
+        for i, seg in enumerate(SEGMENTS):
+            key = "aircraft" if truth[seg] == "wreck" else truth[seg]
+            pool = self.pool.get((key, tod, wx)) or self.pool[key]
+            out.append(pool[int(u("cam", self.seed, int(t), i) * len(pool)) % len(pool)])
+        return out
+
+
+METAR = Path(__file__).resolve().parents[3] / "atc_godot" / "data" / "metar_atl_2024.json"
+
+
+def metar_kind(m):
+    """clear / rain / fog, as the dataset generator bins it (atc_godot/scripts/dataset.gd)."""
+    wx = m["wx"]
+    if any(k in wx for k in ("RA", "DZ", "TS")):
+        return "rain"
+    if ("FG" in wx or "BR" in wx) and m["vis_m"] < 5000:
+        return "fog"
+    return "clear"
+
+
+def sun_altitude(year, month, day, hour, lat=33.6367, lon=-84.4281, tz=-5.0):
+    """Sun height (degrees) at ATL, local standard time; NOAA approximation (about 0.5 degree)."""
+    n = (math.floor(275 * month / 9) - math.floor((month + 9) / 12) * (1 + math.floor((year - 4 * math.floor(year / 4) + 2) / 3))
+         + day - 30)
+    g = 2 * math.pi / 365 * (n - 1 + (hour - 12) / 24)
+    eqt = 229.18 * (0.000075 + 0.001868 * math.cos(g) - 0.032077 * math.sin(g) - 0.014615 * math.cos(2 * g) - 0.040849 * math.sin(2 * g))
+    decl = (0.006918 - 0.399912 * math.cos(g) + 0.070257 * math.sin(g) - 0.006758 * math.cos(2 * g) + 0.000907 * math.sin(2 * g)
+            - 0.002697 * math.cos(3 * g) + 0.00148 * math.sin(3 * g))
+    ha = math.radians((hour * 60 + eqt + 4 * lon - 60 * tz) / 4 - 180)
+    la = math.radians(lat)
+    return math.degrees(math.asin(math.sin(la) * math.sin(decl) + math.cos(la) * math.cos(decl) * math.cos(ha)))
+
+
+def make_cv(cfg, camera_seed, root=None, scenario=None):
     src = cfg["cv"]["cv_source"]
     if src == "assume_clear":
         return None
+    if src == "godot_cnn":
+        root = Path(root) if root else Path(__file__).resolve().parents[2]
+        return GodotCNNCV(cfg, camera_seed, root / "models" / "godot_cnn" / "test_predictions.csv", scenario)
     if src == "patch_pool":
         root = Path(root) if root else Path(__file__).resolve().parents[2]
         return PatchPoolCV(cfg, camera_seed, root / "data" / "inputs" / "patch_predictions.csv")

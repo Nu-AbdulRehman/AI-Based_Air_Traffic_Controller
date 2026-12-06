@@ -3,6 +3,7 @@
 Run from atc_sim/:
     python scripts/make_cv_dataset.py --groups 5000          # 5,000 scene setups = 20,000 patches (about 1 h)
     python scripts/make_cv_dataset.py --report-only          # balance report and sample grid for what exists
+    python scripts/make_cv_dataset.py --groups 1250 --hard-debris   # + 5,000 debris / clear patches of the hard debris
 
 Writes CNN/data/sim/: patches/<group>_<segment>.png (256 x 256), labels.csv (columns compatible with the CNN index:
 path, label, split, source, ...), report.md, sample_grid.png. Resumable: it continues after the last group in
@@ -27,14 +28,14 @@ def next_group(out):
     return int(pd.read_csv(p, dtype={"id": str})["id"].astype(int).max()) + 1 if p.exists() else 0
 
 
-def generate(out, groups, batch):
+def generate(out, groups, batch, extra=()):
     first = next_group(out)
     end = first + groups
     while first < end:
         n = min(batch, end - first)
         t0 = time.time()
         r = subprocess.run([str(GODOT), "--path", str(ROOT / "atc_godot"), "--resolution", "256x256", "--",
-                            f"--dataset={out.as_posix()}", f"--groups={n}", f"--first={first}"], capture_output=True, text=True)
+                            f"--dataset={out.as_posix()}", f"--groups={n}", f"--first={first}", *extra], capture_output=True, text=True)
         if next_group(out) < first + n:
             raise RuntimeError(f"Godot stopped early (exit {r.returncode}):\n{(r.stdout + r.stderr)[-2000:]}")
         first += n
@@ -76,10 +77,11 @@ def main():
     ap.add_argument("--batch", type=int, default=500, help="groups per Godot process")
     ap.add_argument("--out", type=Path, default=OUT)
     ap.add_argument("--report-only", action="store_true")
+    ap.add_argument("--hard-debris", action="store_true", help="only debris / clear zones, tighter zoom, hard debris 3x")
     a = ap.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
     if not a.report_only:
-        generate(a.out, a.groups, a.batch)
+        generate(a.out, a.groups, a.batch, ["--hard-debris"] if a.hard_debris else [])
     report(a.out)
 
 

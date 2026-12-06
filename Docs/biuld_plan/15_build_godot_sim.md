@@ -1,6 +1,6 @@
 # Build Guide: Realistic ATL Simulator in Godot 4 + CV Dataset from Simulator Frames
 
-**Status: approved direction 5 Dec 2026. Phases 0, 1 and 2 done (5 Dec 2026), plus real terrain and forest; phases 3 (weather), 4 (Python link) and 5 (dataset generator) done; phase 6 (CV integration) after the CNN is trained.**
+**Status: approved direction 5 Dec 2026. Phases 0, 1 and 2 done (5 Dec 2026), plus real terrain and forest; phases 3 (weather), 4 (Python link), 5 (dataset generator) and 6 (CNN trained on Godot data, CV source `godot_cnn`) done (6 Dec 2026).**
 **Related docs:** `14_build_desktop_sim.md` (current Panda3D viewer, replaced by this), `12_handoffs.md` (CV contract), `08_build_simulator.md` (engine and run folder).
 
 ## 1. Why
@@ -66,6 +66,13 @@ CNN/data/sim/
 - Split by group hash: 80 % train, 10 % val, 10 % test. `labels.csv` columns: path, label, split, source (`godot_sim`),
   id, segment, camera, time_of_day, local_time, weather, metar_time, metar_wx, sun_alt, object_model, group.
 - Run: `cd atc_sim && python scripts/make_cv_dataset.py --groups 5000` (resumable; `--report-only` for the report).
+- **Dataset v2 (phase 6, 6 Dec 2026):** the first CNN caught only 50 % of debris. The sample patches showed why: debris
+  could lie up to about 8 m to the side of the aim point, outside the 8 m view, so many "debris" patches had no debris
+  in them (26 % in a 100-scene check). The generator now checks that the debris is inside the camera view and re-aims at
+  it when it is not (`reaimed` column). Plus `--hard-debris`: 1,250 extra scenes with only debris and clear zones, a
+  6 m view, and the debris the first CNN missed most (metal panel, toolbox, bird, tyre, rock, rim) 3 times as often
+  (`source` = `godot_sim_hard`). Now 25,000 patches: 7,500 clear, 7,500 debris, 5,000 aircraft, 5,000 vehicle
+  (20,160 train / 2,408 val / 2,432 test). The first dataset is kept in `CNN/data/sim_v1/`.
 
 ## 6. Phases
 | Phase | Result | Check |
@@ -76,7 +83,26 @@ CNN/data/sim/
 | 3 ✅ | Weather from the real 2024 ATL METARs (8,777 reports): cloud deck at the reported base and cover, fog from the reported visibility, rain streaks (intensity from `-` / `+`, slanted by wind), wet runway, terrain and aircraft, darker storm light, lightning flashes; real date and time also drive sun, moon and EST / EDT | `img/phase3_weather.png`, `img/phase3_lightning.png`; about 118 FPS in heavy rain; run with `-- --metars=2024-07-28T13:52 [--flash]`, R key = random real METAR |
 | 4 ✅ | `python -m atc.viewer --godot` (all viewer options, live or `--replay`): Python streams one JSON line per frame over 127.0.0.1 (`atc/godot_link.py`), Godot draws it (`scripts/link.gd`): aircraft (heavy = B777, medium = A320 / E175), runway blocks per segment (debris, vehicle, disabled aircraft, wreck), the run's real December 2024 day and hour with that hour's METAR; F = chase camera. Run folders now store the traffic day and start hour. Streamlit: "Open in realistic 3D (Godot)" for live runs and replays. Camera capture moves to phase 5 | `img/phase4_*.png`; live run saved and read back (12 / 12 landed); `tests/test_godot_link.py` |
 | 5 ✅ | Dataset generator (`atc_godot/scripts/dataset.gd`, `atc_sim/scripts/make_cv_dataset.py`): 2 PTZ mast cameras, 4 segment patches per scene, real METAR weather, balanced classes, times of day and weather | `CNN/data/sim/report.md`, `CNN/data/sim/sample_grid.png`, copy in `img/phase5_sample_grid.png` |
-| 6 | After the CV model is trained: CV source `godot_cnn` (camera frames to CNN to RL) | scenario tests S1-S17 pass with the real CV |
+| 6 ✅ | `RunwayCNN` (the CV dev's network and weights from real photos) fine-tuned on the Godot patches (`atc_sim/scripts/train_godot_cnn.py`, 256 px, max pooling); CV source `godot_cnn`: each camera frame, per segment, takes a held-out test patch of the true class in the same time of day (from the sun height at the run's local time) and weather (from that hour's real METAR) and returns the CNN's class and confidence; controller `ppo_godot_cnn` | test accuracy 94.0 %, debris recall 88.5 % (was 50 % on dataset v1), not-clear precision 99.7 %; PPO with `godot_cnn` passes 16 / 19 scenarios, the same as with the `noisy` camera (both fail s07b, s10, s16) |
+
+**As built (phase 6):**
+- The CV dev's model (trained on real photos) scores 30 % on the Godot test patches before fine-tuning (4 classes, so
+  about chance): real-photo training does not carry over to these camera views, which is why fine-tuning is needed.
+- Max pooling instead of average pooling at the end of the network: a 10 to 15 px piece of debris still fires;
+  averaging over the whole patch dilutes it. Max pooling has no weights, so `best.pt` still loads into `CNN/model.py`
+  (set its pool to `AdaptiveMaxPool2d(1)`).
+- Memory: 25,000 patches at 256 px are about 4.9 GB, too much for a 12 GB laptop (the first attempt froze the PC by
+  swapping). The script writes each split once to `CNN/data/sim/cache_<split>_256.npy` and reads one batch at a time with
+  plain file reads (about 1.5 GB RAM while training, 1.9 GB GPU at batch 64; 25 epochs in about 40 minutes).
+- Test accuracy by condition: day 93.9 %, dusk 94.7 %, night 93.6 %; clear 95.1 %, rain 95.5 %, fog 91.6 %. Recall:
+  clear 99.3 %, aircraft 97.8 %, vehicle 90.7 %, debris 88.5 %.
+- Scenarios: with dataset v1 (debris recall 50 %) PPO passed only 11 / 19: missed debris meant landings on obstructions
+  (s03, s04, s07a, s12, s17). With dataset v2 it passes 16 / 19, the same as the `noisy` camera. Results in
+  `atc_sim/runs/phase6_scenarios.json`.
+- Limit: frames are drawn independently, so a miss in one frame is not repeated in the next. A real camera looking at
+  the same object would miss it in many frames in a row.
+- Train: `CNN/venv/Scripts/python atc_sim/scripts/train_godot_cnn.py` (needs the CUDA PyTorch in `CNN/venv`). Use:
+  `"cv_source": "godot_cnn"` in the config, or `python -m atc.rl.evaluate --only ppo_godot_cnn --out models/ppo_godot_eval`.
 
 ## 7. Risks
 - **Free assets vary in quality and licence.** Each asset's source and licence goes into `CREDITS.md` before it is used. CC-BY needs attribution; no "editorial only" or non-commercial assets.
