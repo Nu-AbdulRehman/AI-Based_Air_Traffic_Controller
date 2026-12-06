@@ -1,17 +1,16 @@
-"""Desktop 3D simulator (14_build_desktop_sim.md).
+"""3D simulator in the realistic Godot renderer (atc_godot/, Docs/biuld_plan/15_build_godot_sim.md).
 
   python -m atc.viewer                                     live run: random scenario seed 950001, trained PPO controller
   python -m atc.viewer --policy fixed_path                 same traffic, no controller (planes fly their planned route)
   python -m atc.viewer --scenario s03_touchdown_blocked    live run of a hand-written scenario
   python -m atc.viewer --replay runs/demo_rb               replay a finished run folder
-  python -m atc.viewer --godot [--replay RUN]              same, drawn in the realistic Godot renderer (atc_godot)
   python -m atc.viewer --train                             train PPO from scratch in the background and watch it learn
   python -m atc.viewer --watch-training runs/train_live_X/live   watch a training started with atc.rl.train --live
 
 A live run keeps going until the window is closed: each finished episode is saved (runs/viewer_<date>_<time>/ep001, ...)
 and the next starts (random traffic: next seed; a scenario: again). --once stops after one episode. The Streamlit
-dashboard reads each episode folder like any other run. Keys: space play / pause, 1-5 speed, left / right 30 s
-(replay), Esc clear the selection.
+dashboard reads each episode folder like any other run. In the window: F chases the next aircraft, 1-4 views,
+WASD / QE move, right-drag look.
 """
 import argparse
 import json
@@ -46,12 +45,7 @@ def parse(argv=None):
     ap.add_argument("--keep-training", action="store_true", help="--train: keep training when the window closes")
     ap.add_argument("--greedy", action="store_true", help="watching training: take each snapshot's most likely action "
                     "instead of sampling actions like training does (trial and error)")
-    ap.add_argument("--godot", action="store_true", help="draw in the realistic Godot renderer (atc_godot) instead of the Panda3D window")
-    ap.add_argument("--paused", action="store_true", help="start paused")
-    ap.add_argument("--size", default="1600x900", help="window size WxH")
-    ap.add_argument("--screenshot", metavar="PNG", help="render offscreen, save one image and exit (testing)")
-    ap.add_argument("--at", type=float, help="with --screenshot: sim time to show (s)")
-    ap.add_argument("--select", help="with --screenshot: flight to select")
+    ap.add_argument("--godot", action="store_true", help=argparse.SUPPRESS)   # Godot is the only renderer now; kept so old commands work
     return ap.parse_args(argv)
 
 
@@ -115,7 +109,7 @@ def make_source(a):
     out = None
     if not a.no_save:
         out = Path(a.out) if a.out else ROOT / "runs" / time.strftime("viewer_%Y%m%d_%H%M%S")
-    return LiveSource(args, out=out) if (a.once or a.screenshot) else LoopSource(args, out=out)
+    return LiveSource(args, out=out) if a.once else LoopSource(args, out=out)
 
 
 def _stop(proc):
@@ -129,51 +123,22 @@ def _stop(proc):
 
 
 def main(argv=None):
+    from .. import godot_link
     a = parse(argv)
     if a.speed is None:
         a.speed = 60 if (a.train or a.watch_training) else 30
-    if a.godot:
-        from .. import godot_link
-        try:
-            src = make_source(a)
-            return godot_link.run(src, speed=a.speed)
-        except (FileNotFoundError, ValueError, RuntimeError) as e:
-            print(f"viewer: {e}", file=sys.stderr)
-            return 2
-        finally:
-            if "src" in locals():
-                src.close()
-    from .app import configure
-    w, h = (int(v) for v in a.size.lower().split("x"))
-    configure((w, h), offscreen=bool(a.screenshot))
     try:
         src = make_source(a)
+        print(f"viewer: {src.data.title}" + (f" -> {src.out}" if getattr(src, "out", None) else ""), flush=True)
+        return godot_link.run(src, speed=a.speed)
     except (FileNotFoundError, ValueError, RuntimeError) as e:
         print(f"viewer: {e}", file=sys.stderr)
         return 2
     except KeyboardInterrupt:
         return 130
-    from .app import Viewer
-    v = Viewer(src, speed=a.speed, autoplay=not (a.paused or a.screenshot), offscreen=bool(a.screenshot))
-    if a.screenshot:
-        if a.at is not None:
-            if src.live:
-                while src.engine.t < a.at and not src.data.finished:
-                    src.advance_to(a.at)
-            v.t = min(a.at, v.t_avail())
-        v.selected = a.select
-        try:
-            v.screenshot(a.screenshot, frames=4)
-        finally:
+    finally:                          # window closed or Ctrl+C: still save the run / stop a training we started
+        if "src" in locals():
             src.close()
-        print(a.screenshot)
-        return 0
-    print(f"viewer: {src.data.title}" + (f" -> {src.out}" if getattr(src, "out", None) else ""))
-    try:
-        v.run()
-    finally:                          # Ctrl+C in the terminal: still save the run / stop a training we started
-        src.close()
-    return 0
 
 
 if __name__ == "__main__":

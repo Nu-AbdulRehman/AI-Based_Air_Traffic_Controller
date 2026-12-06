@@ -31,7 +31,8 @@ true runway state --> Godot renders 4 camera zones --> CNN (GPU) --> tracker ---
 | `a54cf0d1` | Phase 5: CV dataset generator in Godot (`scripts/make_cv_dataset.py`) |
 | `bb2dff42` | Phase 6: CNN fine-tuned on Godot patches; CV source `godot_cnn` |
 | `d059b86f` | Both predictors live in the simulator; Godot live camera (`godot_cnn_live`) is the default |
-| (this commit) | Live runs loop forever; CNN on the GPU; this handoff |
+| `2a7f613c` | Live runs loop forever; CNN on the GPU; this handoff |
+| (next) | Panda3D desktop simulator removed: Godot is the only 3D simulator (CLI and Streamlit) |
 
 Also pushed to `origin/dev-Abdul` (`ee948fe4`): `CNN/model.py` takes `pool="avg"` (default) or `pool="max"`. The
 fine-tuned `best.pt` needs `pool="max"`. Max pooling has no weights, so loading it with the wrong pooling gives no error,
@@ -41,10 +42,9 @@ only wrong answers.
 
 ```powershell
 venv\Scripts\Activate.ps1
-python -m atc.viewer --godot                              # live run in Godot, loops forever (close the window to stop)
-python -m atc.viewer --godot --scenario s03_touchdown_blocked
-python -m atc.viewer                                      # same, in the Panda3D window
-python -m atc.viewer --godot --once                       # a single episode
+python -m atc.viewer                                      # live run in Godot, loops forever (close the window to stop)
+python -m atc.viewer --scenario s03_touchdown_blocked
+python -m atc.viewer --once                               # a single episode
 python -m atc.run --policy ppo --seed 950001 --out runs/demo   # no window, one run folder
 streamlit run app/streamlit_app.py                        # dashboard, http://localhost:8501
 pytest tests/                                             # tests use the fast "noisy" camera automatically
@@ -88,7 +88,7 @@ block was confirmed after 3 frames, and 8 / 8 flights landed.
 - low fuel 36 %, hydraulic 21 %, medical 24 %, engine out 20 %, fire 14 %, NORDO 9 %
 - 97 % of episodes have at least one event
 
-The viewer's Intervene panel can add more during a run.
+More can be set up before a run in Streamlit (Block settings, Per-plane overrides).
 
 ## 6. Important lessons
 

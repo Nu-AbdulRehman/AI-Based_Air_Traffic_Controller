@@ -1,5 +1,5 @@
 """Desktop viewer logic (14 section 6): Episode refactor, shared display maths, live and replay sources,
-interventions. Pure Python; the render smoke test skips without panda3d or a GPU context."""
+interventions. Pure Python (the Godot window itself is not opened here)."""
 import math
 
 import pytest
@@ -154,85 +154,6 @@ def test_low_fuel_intervention():
     src.inject_emergency(fid, "low_fuel")
     ac = src.engine.by_id[fid]
     assert ac.fuel_state in ("low_fuel", "fuel_mayday") and ac.fuel <= 22.0
-
-
-# ------------------------------------------------------------------ render smoke test (offscreen, own process)
-def _render(tmp_path, *args):
-    import subprocess
-    import sys
-    pytest.importorskip("panda3d")
-    pytest.importorskip("p3dimgui")
-    png = tmp_path / "shot.png"
-    r = subprocess.run([sys.executable, "-m", "atc.viewer", *args, "--screenshot", str(png), "--size", "800x450"],
-                       capture_output=True, text=True, timeout=120)
-    if r.returncode != 0 or not png.exists():
-        msg = (r.stderr or r.stdout)[-400:]
-        if "graphics pipe" in msg.lower() or "display" in msg.lower() or "could not open" in msg.lower():
-            pytest.skip("no GPU / display for an offscreen render: " + msg.strip().splitlines()[-1])
-        raise AssertionError(msg)
-    from PIL import Image
-    import numpy as np
-    img = np.asarray(Image.open(png).convert("RGB"), np.float32)
-    assert img.shape[:2] == (450, 800)
-    assert img.std() > 10                     # a real picture, not one flat colour
-    return img
-
-
-def test_viewer_renders_replay(tmp_path):
-    from pathlib import Path
-    run = Path(__file__).resolve().parents[1] / "runs" / "demo_rb"
-    if not (run / "trajectories.parquet").exists():
-        pytest.skip("runs/demo_rb not present")
-    _render(tmp_path, "--replay", str(run), "--at", "1360", "--select", "DL1642")
-
-
-def test_viewer_renders_live(tmp_path):
-    _render(tmp_path, "--scenario", "s03_touchdown_blocked", "--no-save", "--at", "1290")
-
-
-CLOSE_SCRIPT = r'''
-import json, sys
-from atc.viewer.app import configure
-configure((640, 360), offscreen=True)
-from atc.viewer.app import Viewer
-from atc.viewer.source import LiveSource
-src = LiveSource(dict(policy="rule_based", mode="random", seed=950001), out=sys.argv[1])
-v = Viewer(src, speed=120, offscreen=True)
-for _ in range(3):
-    v.base.taskMgr.step()
-t_start = src.data.t0
-for _ in range(15):
-    v.step(1.0)                # 15 frames of 1 s at 120x = 30 min of sim time (the episode lasts about 80)
-print("advanced", v.t - t_start, "finished_before_close", src.data.finished)
-try:
-    v.base.userExit()          # what closing the window does
-except SystemExit:
-    pass
-'''
-
-
-def test_closing_the_window_saves_the_whole_run(tmp_path):
-    """Closing the window early simulates the rest without drawing and writes the run folder."""
-    import json
-    import subprocess
-    import sys
-    pytest.importorskip("panda3d")
-    pytest.importorskip("p3dimgui")
-    out = tmp_path / "run"
-    r = subprocess.run([sys.executable, "-c", CLOSE_SCRIPT, str(out)], capture_output=True, text=True, timeout=180)
-    if "finished_before_close" not in r.stdout:
-        msg = (r.stderr or r.stdout)[-400:]
-        if "graphics pipe" in msg.lower() or "display" in msg.lower() or "could not open" in msg.lower():
-            pytest.skip("no GPU / display for an offscreen render")
-        raise AssertionError(msg)
-    adv = float(r.stdout.split("advanced ")[1].split()[0])
-    assert adv > 600                          # the view clock really plays
-    assert "finished_before_close False" in r.stdout
-    m = json.loads((out / "metrics.json").read_text())
-    sc, _, _ = build_scenario(ARGS, CFG)
-    ref, _ = run_episode(AtcEnv(CFG, stage=3), make("rule_based", CFG), seed=950001, scenario=sc)
-    assert {k: m[k] for k in KEYS} == {k: ref[k] for k in KEYS}     # the full episode, not the part watched
-    assert (out / "trajectories.parquet").exists() and (out / "config.json").exists()
 
 
 def test_loop_source_starts_the_next_episode(tmp_path):

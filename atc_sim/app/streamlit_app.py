@@ -77,7 +77,7 @@ def do_run(args):
     cfg = config_mod.load()
     pol = make(args["policy"], cfg)
     env = AtcEnv(cfg, stage=3, trace_s=5, rule_masks=getattr(pol, "rule_masks", True))
-    sc, mod, names = build_scenario(args, cfg)      # shared with the desktop viewer (atc/viewer/setup.py)
+    sc, mod, names = build_scenario(args, cfg)      # shared with the 3D simulator (atc/viewer/setup.py)
     out = RUNS / run_key(args)
     m, eng = run_episode(env, pol, seed=args.get("seed"), scenario=sc, out=out)
     note = None
@@ -87,14 +87,14 @@ def do_run(args):
     return str(out), m, mod, note, names
 
 
-# ------------------------------------------------------------------ desktop 3D simulator (atc/viewer)
+# ------------------------------------------------------------------ 3D simulator (Godot, atc/viewer + atc/godot_link.py)
 def rel(p):
     p = (ROOT / p).resolve()
     return str(p.relative_to(ROOT)) if p.is_relative_to(ROOT) else str(p)
 
 
 def launch_viewer(cmd_args, out=None):
-    """Start the desktop simulator as its own process (it opens a window on this computer)."""
+    """Start the Godot 3D simulator as its own process (it opens windows on this computer)."""
     log = None
     if out is not None:
         Path(out).mkdir(parents=True, exist_ok=True)
@@ -116,7 +116,7 @@ def viewer_status():
                 f"({n} saved so far); close the window to stop." if v["live"] else f"3D replay window is open (pid {p.pid}).")
         return
     if not v["live"]:
-        st.caption("Desktop replay window closed.")
+        st.caption("3D replay window closed.")
         return
     out = ROOT / v["out"]
     eps = sorted(out.glob("ep*/metrics.json"))       # looping live run: one folder per episode, show the last
@@ -181,17 +181,13 @@ with tab_run:
             else:
                 st.caption("Overrides are available for fixed scenarios.")
         go_run = st.button("Run", type="primary", help="Run the whole episode now and replay it in the browser below.")
-        if st.button("Open in 3D simulator", help="Watch the run live in the desktop simulator window (Panda3D) and intervene "
-                     "while it plays. The run is saved and can be shown here when the window closes."):
-            stamp = time.strftime("%Y%m%d_%H%M%S")
-            vout = RUNS / f"viewer_{run_key(args)}_{stamp}"
-            launch_viewer(["--setup", json.dumps(args), "--out", str(vout)], out=vout)
-        if st.button("Open in realistic 3D (Godot)", help="Watch the run live at the real ATL airfield (Godot): real terrain, aircraft, "
+        if st.button("Open in 3D simulator (Godot)", help="Watch the run live at the real ATL airfield (Godot): real terrain, aircraft, "
                      "runway obstructions, and the real weather and daylight of that December 2024 day. Chase a plane with F. "
-                     "The run is saved like any other run when the window closes."):
+                     "A small second window is the live runway camera the CNN looks at. Runs new episodes until you close the "
+                     "big window; each episode is saved and the latest can be shown here."):
             stamp = time.strftime("%Y%m%d_%H%M%S")
             vout = RUNS / f"godot_{run_key(args)}_{stamp}"
-            launch_viewer(["--godot", "--setup", json.dumps(args), "--out", str(vout)], out=vout)
+            launch_viewer(["--setup", json.dumps(args), "--out", str(vout)], out=vout)
         viewer_status()
     with main:
         shown = st.session_state.get("show_run")
@@ -225,10 +221,8 @@ with tab_run:
             st.caption("3D replay: plays in the browser (default 30×, up to 120×). Click a plane, its label or a traffic row for its HUD; "
                        "space = play / pause, ← / → = 30 s.")
             st.iframe(replay_html(out, replay_version()), height=REPLAY_H)
-            if st.button("Open this replay in the desktop simulator", help="Same replay in the Panda3D window (smoother, larger)."):
+            if st.button("Open this replay in the 3D simulator (Godot)", help="Same replay at the real ATL airfield with real weather."):
                 launch_viewer(["--replay", str(out)])
-            if st.button("Open this replay in realistic 3D (Godot)", help="Same replay at the real ATL airfield with real weather."):
-                launch_viewer(["--godot", "--replay", str(out)])
             t1, t2, t3, t4 = st.tabs(["Instruction log", "Landings", "Events", "Reward terms"])
             ins = pd.read_csv(Path(out) / "instructions.csv")
             t1.dataframe(ins[["time", "flight_id", "text", "rationale", "target_slot", "status", "fallback"]], width="stretch", height=300)

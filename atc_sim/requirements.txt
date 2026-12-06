@@ -59,7 +59,5 @@ websockets==17.4
 xgboost==3.4.1
 Werkzeug==3.1.9
 # desktop 3D viewer (atc/viewer, 14_build_desktop_sim.md)
-panda3d==1.10.16
-panda3d-imgui==1.2.0
 imgui-bundle==1.92.700
 pyperclip==1.11.0

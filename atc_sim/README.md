@@ -14,50 +14,38 @@ python -m atc.rl.train --all-stages --install          # full curriculum (3.5 M 
 python -m atc.rl.evaluate                              # 500 test seeds, every controller -> models/ppo/eval_report.json
 python -m atc.batch --runs 100 --policy rule_based     # batch table for the app
 streamlit run app/streamlit_app.py                     # the app (dashboard)
-python -m atc.viewer                                   # desktop 3D simulator, live run (see below)
+python -m atc.viewer                                   # 3D simulator (Godot), live run (see below)
 ```
 
-## Desktop 3D simulator (`python -m atc.viewer`)
-A Panda3D window that runs the real simulator and controller live, at 60 fps. The Streamlit app is the dashboard.
+## 3D simulator (`python -m atc.viewer`, Godot)
+The real simulator and controller run live and are drawn at the real ATL airfield in Godot (`atc_godot/`): real
+terrain, aircraft, runway obstructions, and the real weather and daylight of that December 2024 day. A small second
+window is the live runway camera the CNN looks at. The Streamlit app is the dashboard.
 ```bash
 python -m atc.viewer                                     # random scenario seed 950001, trained PPO controller
 python -m atc.viewer --policy fixed_path                 # no controller: planes fly their planned route, react to nothing
-python -m atc.viewer --scenario s03_touchdown_blocked    # one of the 17 hand-written scenarios
+python -m atc.viewer --scenario s03_touchdown_blocked    # one of the hand-written scenarios
 python -m atc.viewer --replay runs/demo_rb               # replay any finished run folder
-python -m atc.viewer --godot                             # same run in the realistic Godot renderer (real ATL, real weather; add --replay RUN)
-python -m atc.viewer --help                              # all options (speed, window size, --out, --no-save)
+python -m atc.viewer --help                              # all options (speed, --out, --no-save, --once)
 ```
 Live runs never stop on their own: each finished episode is saved (`runs/viewer_<time>/ep001`, `ep002`, ...) and
-the next starts (random traffic: next seed; a scenario: again). Add `--once` for a single episode.
+the next starts (random traffic: next seed; a scenario: again). Add `--once` for a single episode. Closing the window
+simulates the rest of the current episode without drawing and saves it.
 Camera source: `"cv_source"` in `config/default.json` is `godot_cnn_live` (default: Godot renders the runway camera
 views every 5 s and the CNN in `models/godot_cnn/` classifies them; opens a small Godot window), `godot_cnn` (the same
 CNN's saved test answers, fast), `noisy` (simulated camera), `patch_pool` or `assume_clear`. Override for one command
 with `ATC_CV_SOURCE`, e.g. `ATC_CV_SOURCE=godot_cnn python -m atc.rl.evaluate` (the tests use `noisy`).
 ETA predictions: generated traffic runs the regression model (`models/regression/`) on each flight's inputs when the
 scenario is built (`data/arrivals_dec.parquet` carries the inputs; rebuild it with `python scripts/train_regression.py --no-train`).
-- **Controls:** space = play / pause, keys 1-5 or the buttons = 5 / 10 / 30 / 60 / 120×, click a plane / label / traffic row
-  to select it, Esc clears, left / right = 30 s (replay only).
-- **Intervene (live runs):** block a runway segment, set the camera to "unknown", or give the selected plane an
-  emergency or low fuel. The controller reacts at its next 15 s decision. Every intervention is written to
-  `config.json` (`_run.interventions`) and the run is marked **modified truth**. The simulator runs up to 20 s ahead of
-  what you see, so an intervention lands at the simulator's time (a few seconds "early" at slow speeds), and an
-  emergency button does nothing for a plane that has already landed in the simulator but is still drawn on short final.
-- **Saving:** a live run is written as a normal run folder when the episode ends, when you press "Finish run and save",
-  or when you close the window (the rest of the episode is then simulated without drawing). Default folder
-  `runs/viewer_<date>_<time>`, or `--out DIR`, or `--no-save`.
-- **Watch the AI learn (train from scratch):** `python -m atc.viewer --train` starts PPO training from zero in the
-  background (all 4 curriculum stages, about 1-1.5 h) and opens the window. Every ~12,000 training steps (~20-30 s) training saves a
-  snapshot of the network; the window flies one episode at a time with the newest snapshot, sampling actions at random
-  from the network's probabilities exactly like training does (trial and error). The bottom-right panel shows the stage,
-  steps, a learning curve (episode return) and the landed / diverted / crashed share of recent training episodes.
-  Closing the window stops training; its files stay in `runs/train_live_<time>/` (`train.log`, `checkpoints/`, `stage*/`).
-  Options: `--greedy` (show the most likely action instead), `--train-envs 4` (lighter on the laptop),
-  `--train-args "--stage 0 --steps 300000"` (only the easiest stage), `--keep-training`, and
-  `--watch-training runs/train_live_<time>/live` to watch a training started with `python -m atc.rl.train --all-stages --live <dir>`.
-  It never touches the installed model in `models/ppo/`.
-- **From the dashboard:** Run tab → "Open in 3D simulator" starts the window with the same setup; when you close it,
-  "Show this run below" loads its results. Under a browser replay, "Open this replay in the desktop simulator" opens it in the window.
-  The window opens on the computer that runs Streamlit (fine for local use).
+- **Controls (Godot window):** F = chase the next aircraft, 1-4 = views, WASD / QE = move (Shift = fast), right-drag = look.
+- **Events:** set them up before the run (Streamlit "Block settings" and "Per-plane overrides"); generated traffic also
+  brings its own (runway blocks, emergencies, low fuel, NORDO, camera unknown).
+- **Watch the AI learn:** `python -m atc.viewer --train` starts PPO training from zero in the background and flies one
+  episode at a time with the newest snapshot (`--watch-training DIR` for a training started with
+  `python -m atc.rl.train --all-stages --live DIR`). It never touches the installed model in `models/ppo/`.
+- **From the dashboard:** Simulation tab → set up the run → "Open in 3D simulator (Godot)" starts it with that setup;
+  "Show this run below" loads the latest saved episode. Under a browser replay, "Open this replay in the 3D simulator
+  (Godot)" replays it there. The windows open on the computer that runs Streamlit.
 
 ## What exists
 | Part | Where |
@@ -70,7 +58,7 @@ scenario is built (`data/arrivals_dec.parquet` carries the inputs; rebuild it wi
 | Controllers: PPO, rule-based, hold-everyone, random, null | `atc/controllers/` |
 | Formatter (ICAO text + rationale), run recorder | `atc/formatter.py`, `atc/recorder.py` |
 | 3D replay in the browser (three.js) + Streamlit app | `atc/view3d/`, `app/streamlit_app.py` |
-| Desktop 3D simulator (Panda3D + Dear ImGui), shared display logic | `atc/viewer/`, `atc/view3d/common.py`, `atc/episode.py` |
+| 3D simulator (Godot renderer, live camera), shared display logic | `atc/viewer/`, `atc/godot_link.py`, `atc/godot_camera.py`, `atc_godot/`, `atc/view3d/common.py`, `atc/episode.py` |
 | 17 scenarios + pass conditions | `config/scenarios/`, `atc/scenario_checks.py` |
 
 ## Results (500 test seeds, stage-3 generator, 4,917 flights)

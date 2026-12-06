@@ -1,7 +1,7 @@
 """Draw a live run or a replay in the realistic Godot renderer (atc_godot/, Docs/biuld_plan/15_build_godot_sim.md).
 
-    python -m atc.viewer --godot                          live run (same options as the Panda3D viewer)
-    python -m atc.viewer --godot --replay runs/<run>      replay a run folder
+    python -m atc.viewer                                  live run (python -m atc.viewer --help for the options)
+    python -m atc.viewer --replay runs/<run>              replay a run folder
 
 Python keeps all the ATC logic. It opens a TCP socket on 127.0.0.1, starts Godot with `-- --link=<port>`, and
 sends one JSON line per frame (about 30 per second):
