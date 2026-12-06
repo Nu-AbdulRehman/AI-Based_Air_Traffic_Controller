@@ -1,0 +1,13 @@
+20:27:56 minimized Claude window
+20:28:02 recording seg1_model_stats.mp4
+20:28:02 CAPTION: AI-Based Air Traffic Controller: three independent models (arrival predictor, runway camera CNN, PPO controller)
+20:28:16 CAPTION: Regression module (XGBoost): predicts each flight's arrival time with P10 / P50 / P90 bands
+20:28:33 CAPTION: CV module: runway camera CNN that spots debris, vehicles and aircraft on the runway
+20:28:45 CAPTION: RL module: PPO controller issues speed, hold, vector, go-around and divert instructions
+20:29:00 CAPTION: 
+20:29:00 stopped seg1_model_stats.mp4
+20:29:05 recording seg2_live_run.mp4
+20:29:05 CAPTION: Simulation tab: PPO controller + scenario S3 (debris blocks the touchdown zone)
+20:29:11 CAPTION: Run started: the real simulator, live runway camera (CNN) and arrival predictor all run together
+20:29:26 CAPTION: Live Demo: everything updates while the simulation runs
+20:29:34 CAPTION: Regression module: predicted arrival time (with uncertainty band) for each flight
