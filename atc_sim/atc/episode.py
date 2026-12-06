@@ -3,13 +3,16 @@
 `run_episode` (atc/run.py) runs it to the end in one go; the desktop viewer calls `step()` from its frame loop
 so the simulation plays live. Both paths produce the same metrics and the same run folder.
 """
+import time
+
+from . import live
 from .formatter import Formatter
 from .metrics import episode_metrics
 from .recorder import write_run
 
 
 class Episode:
-    def __init__(self, env, policy, seed=None, scenario=None, stage=None, record=True, max_steps=100000):
+    def __init__(self, env, policy, seed=None, scenario=None, stage=None, record=True, max_steps=100000, live_dir=None):
         opts = {}
         if stage is not None:
             opts["stage"] = stage
@@ -24,6 +27,7 @@ class Episode:
         self.steps = 0
         self.done = False
         self.interventions = []          # filled by the viewer's live interventions (recorded in config.json)
+        self.live_dir, self._live_wall = live_dir, 0.0     # Streamlit Live Demo files (atc/live.py), once a second
 
     @property
     def engine(self):
@@ -43,6 +47,9 @@ class Episode:
             self.fmt.add(before, [e for e in env.engine.step_events if e.type == "INSTRUCTION"], env.applied_eta)
             self.term_rows.append(dict(t=before.t, reward=r, **info["reward_terms"]))
         self.done = bool(term or trunc) or self.steps >= self.max_steps
+        if self.live_dir is not None and (self.done or time.monotonic() - self._live_wall >= 1.0):
+            live.write(self, self.live_dir)
+            self._live_wall = time.monotonic()
         return self.done
 
     def run(self):
@@ -65,4 +72,6 @@ class Episode:
             extra["interventions"] = list(self.interventions)
         m = self.metrics()
         write_run(out, self.env.cfg, self.env, m, self.fmt, self.term_rows, scenario=self.env.scenario, extra=extra)
+        if hasattr(self.engine.cv, "save"):          # live camera: every answer and a sample of its images
+            self.engine.cv.save(out)
         return m

@@ -133,7 +133,7 @@ class LiveSource:
             torch.set_num_threads(1)     # one observation per decision: 1 thread is ~3x faster and doesn't fight the renderer
         policy = policy or make(args["policy"], self.cfg)
         env = AtcEnv(self.cfg, stage=3, trace_s=1, rule_masks=getattr(policy, "rule_masks", True))
-        self.ep = Episode(env, policy, seed=args.get("seed"), scenario=sc, record=True)
+        self.ep = Episode(env, policy, seed=args.get("seed"), scenario=sc, record=True, live_dir=out)
         self.out = out
         name = args.get("scenario") if args["mode"] == "scenario" else f"seed {args.get('seed')}"
         self.data = d = RunData(title=f"{name} · {args['policy']} (live)")

@@ -17,7 +17,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def run_episode(env, policy, seed=None, scenario=None, stage=None, max_steps=100000, record=False, out=None):
     """Run one episode to the end (the step-by-step version is atc.episode.Episode)."""
-    ep = Episode(env, policy, seed=seed, scenario=scenario, stage=stage, record=bool(record or out), max_steps=max_steps).run()
+    ep = Episode(env, policy, seed=seed, scenario=scenario, stage=stage, record=bool(record or out), max_steps=max_steps,
+                 live_dir=out).run()
     m = ep.write(out) if out is not None else ep.metrics()
     if record:
         return m, ep.engine, ep.fmt

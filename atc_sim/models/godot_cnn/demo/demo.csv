@@ -1,0 +1,17 @@
+file,label,time_of_day,weather,object_model,segment
+00_clear.png,clear,day,fog,none,far_end
+01_clear.png,clear,dusk,fog,none,far_end
+02_clear.png,clear,night,clear,none,mid
+03_clear.png,clear,night,clear,none,mid
+04_aircraft.png,aircraft,day,fog,B777,touchdown
+05_aircraft.png,aircraft,dusk,clear,A320,threshold
+06_aircraft.png,aircraft,night,clear,B777,threshold
+07_aircraft.png,aircraft,day,fog,A320,touchdown
+08_vehicle.png,vehicle,day,fog,sweeper,far_end
+09_vehicle.png,vehicle,dusk,clear,ops_pickup,mid
+10_vehicle.png,vehicle,night,clear,fuel_truck,far_end
+11_vehicle.png,vehicle,day,fog,follow_me,mid
+12_debris.png,debris,day,fog,rock_07,threshold
+13_debris.png,debris,dusk,fog,metal_panel,touchdown
+14_debris.png,debris,night,clear,cement_bag,touchdown
+15_debris.png,debris,night,clear,metal_tool_chest,touchdown

@@ -1,6 +1,8 @@
 """Godot link: sim frame -> runway 27L metres, model choice, local clock (atc/godot_link.py)."""
 from types import SimpleNamespace
 
+import numpy as np
+
 from atc import godot_link as G
 
 
@@ -39,7 +41,7 @@ def test_live_camera_keeps_one_object_per_incident(monkeypatch):
     from atc import godot_camera
     from atc.sim.camera import LiveCNNCV
     sent = []
-    cam = SimpleNamespace(render=lambda clock, segs, seed: sent.append((clock, segs)) or "img",
+    cam = SimpleNamespace(render=lambda clock, segs, seed: sent.append((clock, segs)) or np.zeros((4, 256, 256, 3), np.uint8),
                           classify=lambda img: [("clear", 0.9), ("vehicle", 0.8), ("debris", 0.7), ("aircraft", 0.6)])
     monkeypatch.setattr(godot_camera, "get", lambda: cam)
     cv = LiveCNNCV({}, 5, SimpleNamespace(info={"day": 20, "start_h": 23.5}))
@@ -54,6 +56,9 @@ def test_live_camera_keeps_one_object_per_incident(monkeypatch):
     assert c0 == "2024-12-20 23:30" and c2 == "2024-12-21 00:30"
     assert a == b and a[0] == ("", "clear") and a[3][1] == "aircraft" and a[2][1] == "vehicle"
     assert c[1] == ("", "clear") and d[1][0] not in ("", a[1][0]) and d[2] == a[2]
+    # Live Demo log: one row per zone per frame, a sample image per true class, saved with the run
+    assert len(cv.rows) == 16 and cv.rows[1][2:4] == ("debris", "vehicle") and set(cv.samples) == {"clear", "debris", "vehicle", "aircraft"}
+    assert cv.last[2] == ["clear", "debris", "vehicle", "aircraft"]
 
 
 def test_live_regression_matches_saved_predictions():

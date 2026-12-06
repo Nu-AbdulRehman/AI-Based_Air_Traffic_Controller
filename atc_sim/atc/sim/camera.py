@@ -3,6 +3,7 @@
 import csv
 import json
 import math
+import random
 from pathlib import Path
 
 from ..contracts import SEGMENTS
@@ -137,6 +138,12 @@ class LiveCNNCV:
         self.day = int(info.get("day") or 15)                      # same defaults as atc/godot_link.py clock_fn
         self.origin = 60 * (float(info["start_h"]) if info.get("start_h") is not None else 12.0)
         self.keys, self.n = {}, 0
+        self.h0, self.metar, self._cond = self.origin / 60, {m["t"][:13]: m for m in json.loads(METAR.read_text())}, {}
+        self.rows, self.samples, self.seen, self.last = [], {}, {}, None    # for the Streamlit Live Demo (atc/live.py)
+        self.rng = random.Random(camera_seed)
+
+    condition = GodotCNNCV.condition
+    N_SAMPLES = 16                               # images kept per true class (reservoir sample) for the run's 4 x 4 sheet
 
     def clock(self, t):
         m = int(self.origin + t / 60.0)
@@ -157,13 +164,44 @@ class LiveCNNCV:
             segs.append((self.keys.get(seg, ""), cls))
         req = (self.clock(t), segs, self.seed * 100003 + int(t))
         try:
-            preds = self.cam.classify(self.cam.render(*req))
+            imgs = self.cam.render(*req)
         except OSError:                          # camera window closed or crashed: start a new one, try once more
             from .. import godot_camera
             self.cam.close()
             self.cam = godot_camera.get()
-            preds = self.cam.classify(self.cam.render(*req))
+            imgs = self.cam.render(*req)
+        preds = self.cam.classify(imgs)
+        tod, wx = self.condition(t)
+        truth = [c for _, c in segs]
+        self.last = (float(t), imgs, truth, preds, tod, wx)
+        for img, seg, tc, (pc, conf) in zip(imgs, SEGMENTS, truth, preds):
+            row = (round(float(t), 1), seg, tc, pc, round(conf, 4), tod, wx)
+            self.rows.append(row)
+            n = self.seen[tc] = self.seen.get(tc, 0) + 1
+            keep = self.samples.setdefault(tc, [])
+            if len(keep) < self.N_SAMPLES:
+                keep.append((img.copy(), row))
+            elif (j := self.rng.randrange(n)) < self.N_SAMPLES:
+                keep[j] = (img.copy(), row)
         return [(PatchPoolCV.CLASS_MAP[c], conf) for c, conf in preds]
+
+    COLS = ["t", "segment", "label", "pred_label", "confidence", "time_of_day", "weather"]
+
+    def save(self, folder):
+        """cv_frames.csv: every answer of the run. cv_samples/: up to 16 images per true class with cv_samples.csv."""
+        import pandas as pd
+        from PIL import Image
+        folder = Path(folder)
+        pd.DataFrame(self.rows, columns=self.COLS).to_csv(folder / "cv_frames.csv", index=False)
+        d = folder / "cv_samples"
+        d.mkdir(exist_ok=True)
+        meta = []
+        for tc, keep in self.samples.items():
+            for i, (img, row) in enumerate(sorted(keep, key=lambda k: k[1][0])):
+                name = f"{tc}_{i:02d}.png"
+                Image.fromarray(img).save(d / name)
+                meta.append(dict(zip(self.COLS, row), file=name))
+        pd.DataFrame(meta).to_csv(d / "cv_samples.csv", index=False)
 
 
 METAR = Path(__file__).resolve().parents[3] / "atc_godot" / "data" / "metar_atl_2024.json"

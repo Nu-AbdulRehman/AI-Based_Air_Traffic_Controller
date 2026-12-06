@@ -49,6 +49,16 @@ scenario is built (`data/arrivals_dec.parquet` carries the inputs; rebuild it wi
   loads the latest saved episode (and renders its video). "Open this replay in the 3D simulator (Godot)" plays a run
   in the Godot window, which closes at the end. The windows open on the computer that runs Streamlit.
   The video needs ffmpeg from `imageio-ffmpeg` (`requirements.txt`).
+- **Module demos tab:** a toggle at the top switches between "Model Stats" and "Live Demo".
+  Live Demo (needs a run: the Run button's, or a Godot live run): while it runs, the page reads `<run>/live.json`
+  and `live_cam.png` once a second (written by `atc/live.py` from `Episode.step`) and shows the live runway camera
+  with the CNN's answers, the regression predicted-vs-actual chart and the RL return / crash rate / incident rate.
+  After the run: the same charts for the whole run, plus the CV confusion matrix, accuracy by condition and a 4 x 4
+  sheet of the run's own camera images (`cv_frames.csv`, `cv_samples/`; live camera source only). The Run button's
+  simulation now runs in a background thread so the page stays live.
+  Model Stats shows fixed results: the regression ETA chart, the CV sheet (16 held-out test images in
+  `models/godot_cnn/demo/` and the same images labelled by the CNN) with the whole-test-set confusion matrix and
+  accuracy by condition, and the RL evaluation and training curves.
 
 ## What exists
 | Part | Where |

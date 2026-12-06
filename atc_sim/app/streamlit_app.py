@@ -5,11 +5,14 @@ import hashlib
 import io
 import json
 import os
+import shutil
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
@@ -74,13 +77,14 @@ def run_key(args):
     return hashlib.sha256(json.dumps(args, sort_keys=True, default=str).encode()).hexdigest()[:12]
 
 
-@st.cache_data(show_spinner=False)      # progress shows in the instruction bar instead
 def do_run(args):
+    """One episode (runs in a background thread so the page, and its Live Demo, keep updating)."""
     cfg = config_mod.load()
     pol = make(args["policy"], cfg)
     env = AtcEnv(cfg, stage=3, trace_s=5, rule_masks=getattr(pol, "rule_masks", True))
     sc, mod, names = build_scenario(args, cfg)      # shared with the 3D simulator (atc/viewer/setup.py)
     out = RUNS / run_key(args)
+    shutil.rmtree(out, ignore_errors=True)          # no stale live files from an earlier run of the same setup
     try:
         m, eng = run_episode(env, pol, seed=args.get("seed"), scenario=sc, out=out)    # one episode, never repeats
     finally:
@@ -156,9 +160,32 @@ def make_video(out):
         Path(tmp).unlink(missing_ok=True)
 
 
-def start_run():
+def run_job(job):
+    try:
+        job["result"] = do_run(job["args"])
+    except BaseException as e:                   # shown by the page once the thread is done
+        job["error"] = e
+
+
+def start_run(args):
+    job = dict(args=args, out=str(RUNS / run_key(args)), result=None, error=None)
+    job["thread"] = threading.Thread(target=run_job, args=(job,), daemon=True)
+    job["thread"].start()
+    st.session_state["job"] = job
     st.session_state["running"] = True
     st.session_state.pop("show_run", None)
+
+
+def job_alive():
+    job = st.session_state.get("job")
+    return bool(job) and job["thread"].is_alive()
+
+
+@st.fragment(run_every=1)
+def job_watch():
+    """While the run thread works: once it is done, rerun the page (results, then the video)."""
+    if not job_alive():
+        st.rerun()
 
 
 def render_video(out):
@@ -203,7 +230,7 @@ with tab_run:
                 st.caption("Overrides are available for fixed scenarios.")
         running = st.session_state.get("running", False)
         st.button("Run", type="primary", help="Run the whole episode once and replay it in the browser below.",
-                  on_click=start_run, disabled=running)
+                  on_click=start_run, args=(args,), disabled=running)
         if st.button("Open in 3D simulator (Godot)", disabled=running, help="Watch the run live at the real ATL airfield (Godot): real terrain, aircraft, "
                      "runway obstructions, and the real weather and daylight of that December 2024 day. Chase a plane with F. "
                      "A small second window is the live runway camera the CNN looks at. Runs new episodes until you close the "
@@ -215,15 +242,21 @@ with tab_run:
     with main:
         shown = None if running else st.session_state.get("show_run")
         shown = shown if shown and has_video(shown) else None   # its video is made in the running step
-        if running:                       # the instruction bar shows the progress; the buttons are disabled meanwhile
+        if running and job_alive():        # the instruction bar shows the progress; the buttons are disabled meanwhile
+            st.caption(":orange[**Running the simulation...** About a minute with the live runway camera. Watch it live in "
+                       "Module demos → Live Demo. The buttons come back when it is done.]")
+            job_watch()
+        elif running:
             bar, failed = st.empty(), False
             try:
                 out = st.session_state.pop("render_out", None) or st.session_state.get("show_run")
-                if not out:
-                    bar.caption(":orange[**Running the simulation...** About a minute with the live runway camera. "
-                                "The buttons come back when it is done.]")
-                    out = do_run(args)[0]
-                    st.session_state["last_args"] = args
+                job = st.session_state.pop("job", None)
+                if job:
+                    if job["error"] is not None:
+                        raise job["error"]
+                    st.session_state.setdefault("results", {})[run_key(job["args"])] = job["result"]
+                    st.session_state["last_args"] = job["args"]
+                    out = job["result"][0]
                 if not has_video(out):
                     bar.caption(":orange[**Rendering the replay video in Godot...** A Godot window opens and closes by "
                                 "itself (about a minute).]")
@@ -244,9 +277,10 @@ with tab_run:
             modified, note = bool(run_info.get("modified_truth")), None
             st.caption(f"Run from the 3D simulator: `{rel(out)}`"
                        + (f" · {len(run_info.get('interventions', []))} live interventions" if run_info.get("interventions") else ""))
-        if shown or (not running and st.session_state.get("last_args") == args):
+        result = st.session_state.get("results", {}).get(run_key(args))
+        if shown or (not running and st.session_state.get("last_args") == args and result):
             if not shown:
-                out, m, modified, note, names = do_run(args)            # cached: instant
+                out, m, modified, note, names = result
             st.caption("Replay video rendered in Godot at 60× (1 s of video = 1 min of simulation); the camera follows one "
                        "aircraft after another. Use the player to pause or jump.")
             if modified:
@@ -280,78 +314,329 @@ with tab_run:
             rt = pd.read_csv(Path(out) / "reward_terms.csv")
             t4.write(rt.drop(columns=["t"]).sum().to_frame("raw sum"))
             t4.line_chart(rt.set_index("t")["reward"].cumsum())
-        else:
+        elif not running:
             st.info("Pick a controller and a scenario, then press **Run**.")
 
 # ------------------------------------------------------------ module demos tab
-with tab_demo:
-    st.subheader("Regression module (arrival predictor)")
-    db = TrafficDB.get()
-    day = int(st.number_input(f"Day of Dec 2024 ({AIRPORT})", 1, 31, 15, key="md_day"))
-    d = db.days.get((AIRPORT, day))
-    if d is not None:
-        n = N_DEMO_FLIGHTS
-        st.caption(f"First {n} flights of the day.")
-        df = pd.DataFrame(dict(flight=d["fid"][:n], eta_min=d["eta"][:n] / 60, p10_min=d["p10"][:n] / 60, p90_min=d["p90"][:n] / 60, actual_min=d["actual"][:n] / 60))
-        fig = go.Figure()
-        fig.add_trace(go.Scatter(x=df.flight, y=df.p90_min, mode="lines", line=dict(width=0), showlegend=False))
-        fig.add_trace(go.Scatter(x=df.flight, y=df.p10_min, mode="lines", fill="tonexty", fillcolor="rgba(120,120,120,0.3)", line=dict(width=0), name="P10-P90"))
-        fig.add_trace(go.Scatter(x=df.flight, y=df.eta_min, mode="lines+markers", name="predicted ETA (P50)"))
-        fig.add_trace(go.Scatter(x=df.flight, y=df.actual_min, mode="markers", name="actual (truth)"))
-        fig.update_layout(height=350, yaxis_title="minutes after midnight (local)")
-        st.plotly_chart(fig, width="stretch")
-        df["error_min"] = df.actual_min - df.eta_min
-        st.download_button("Download stats (Excel)", to_xlsx({f"{AIRPORT} Dec {day}": df.set_index("flight").round(1)}),
-                           file_name=f"regression_{AIRPORT}_dec{day:02d}.xlsx", mime=XLSX)
-    st.subheader("CV module (runway obstruction detector)")
-    up = st.file_uploader("Runway image", type=["png", "jpg", "jpeg"])
+@st.cache_data(show_spinner=False)
+def learning_curves(tb):
+    """Training curves from the TensorBoard logs (fixed files: read once per app start)."""
+    series = {}
     try:
-        sys.path.insert(0, str(ROOT.parent / "CNN"))
-        from classify import classify_runway_image  # noqa: E402  (the CV dev's function, if delivered)
-        if up is not None:
-            tmp = RUNS / "upload.png"; RUNS.mkdir(parents=True, exist_ok=True); tmp.write_bytes(up.read())
-            st.table(pd.DataFrame(classify_runway_image(str(tmp)), columns=["class", "confidence"], index=["threshold", "touchdown", "mid", "far end"]))
-    except Exception:
-        st.info("CV model not delivered yet. The simulator uses the `NoisyCV` stand-in until `patch_predictions.csv` arrives (see Docs/biuld_plan/12_handoffs.md).")
+        from tensorboard.backend.event_processing.event_accumulator import EventAccumulator
+        tags = {"atc/episode_return": "Return", "atc/crash_rate": "Crash rate", "atc/incident_rate": "Incident rate"}
+        series = {v: [] for v in tags.values()}
+        for d in sorted(Path(tb).glob("*")):
+            ea = EventAccumulator(str(d))
+            ea.Reload()
+            for tag, name in tags.items():
+                if tag in ea.Tags().get("scalars", []):
+                    series[name] += [(e.step, e.value) for e in ea.Scalars(tag)]
+        for pts in series.values():
+            pts.sort()
+    except Exception:                       # the curves are optional
+        pass
+    return series
 
-    st.subheader("RL module (PPO controller)")
-    if report:
-        ctl = pd.DataFrame(report["controllers"]).T
-        show = ["flights", "crashes_per_100", "incidents_per_100", "emergencies_in_time_pct", "mean_delay_min", "holds_per_flight",
-                "go_arounds_per_flight", "diverts_per_flight", "instructions_per_flight", "mean_return"]
-        fig = go.Figure([go.Bar(name=label, x=ctl.index, y=ctl[col]) for col, label in
-                         [("crashes_per_100", "Crashes per 100 flights"), ("incidents_per_100", "Serious incidents per 100 flights")]])
-        fig.update_layout(title="Safety by controller (test seeds, lower is better)", barmode="group", height=350)
-        st.plotly_chart(fig, width="stretch")
-        sc_tbl = pd.DataFrame({k: {s: ("PASS" if v["passed"] else "FAIL") for s, v in r.items()} for k, r in report["scenarios"].items()})
-        sheets = {"controllers": ctl[show].round(3), "scenarios S1-S17": sc_tbl}
-        sheets.update({f"complications {k}": pd.DataFrame(v).round(3) for k, v in report["per_complication"].items()})
-        st.download_button("Download stats (Excel)", to_xlsx(sheets), file_name="rl_eval_report.xlsx", mime=XLSX)
-    else:
-        st.info("No evaluation report yet: run `python -m atc.rl.evaluate`.")
-    tb = ROOT / "runs" / "tb"
-    stage_boundaries = []
-    meta_p = MODEL_DIR / "train_meta.json"
-    if meta_p.exists():
-        budgets = json.load(open(meta_p)).get("budgets", [])
-        stage_boundaries = [sum(budgets[:i + 1]) for i in range(len(budgets) - 1)]
-    if tb.exists():
+
+CV_DIR = ROOT / "models" / "godot_cnn"
+CV_ORDER = ["clear", "aircraft", "vehicle", "debris"]
+
+
+def label_tile(im, pred, conf, note, correct):
+    """One camera image with the CNN's answer on top (green = right, red = wrong) and a note below."""
+    from PIL import ImageDraw, ImageFont
+    tile = im.copy()
+    d = ImageDraw.Draw(tile)
+    ok = "#1e8449" if correct else "#b03a2e"
+    d.rectangle([0, 0, 255, 30], fill=ok)
+    d.text((8, 4), f"{pred}  {conf:.0%}", font=ImageFont.load_default(size=20), fill="white")
+    d.rectangle([0, 226, 255, 255], fill=(0, 0, 0))
+    d.text((8, 232), note, font=ImageFont.load_default(size=15), fill="white")
+    d.rectangle([0, 0, 255, 255], outline=ok, width=4)
+    return tile
+
+
+def make_sheets(imgs, meta):
+    """4 x 4 input sheet and the same images labelled. meta: label, predicted, confidence, time_of_day, weather."""
+    from PIL import Image
+    plain, labelled = Image.new("RGB", (1024, 1024)), Image.new("RGB", (1024, 1024))
+    for i, (im, r) in enumerate(zip(imgs[:16], meta.itertuples())):
+        xy = ((i % 4) * 256, (i // 4) * 256)
+        plain.paste(im, xy)
+        labelled.paste(label_tile(im, r.predicted, r.confidence, f"true: {r.label} · {r.time_of_day} · {r.weather}",
+                                  r.predicted == r.label), xy)
+    return plain, labelled
+
+
+@st.cache_data(show_spinner="Running the CNN on the sample sheet...")
+def cv_sheets():
+    """The 16 sample patches (models/godot_cnn/demo: held-out test images, 4 per class) through the fine-tuned CNN.
+    Fixed inputs, so this runs once per app start."""
+    import torch
+    from PIL import Image
+    from atc import cnn
+    meta = pd.read_csv(CV_DIR / "demo" / "demo.csv")
+    imgs = [Image.open(CV_DIR / "demo" / f).convert("RGB").resize((256, 256)) for f in meta.file]
+    model, mean, std, classes = cnn.load(CV_DIR)
+    x = torch.stack([torch.from_numpy(np.asarray(im).copy()).permute(2, 0, 1) for im in imgs]).float() / 255
+    with torch.no_grad():
+        p = torch.softmax(model((x - mean) / std), 1)
+    conf, k = p.max(1)
+    meta["predicted"] = [classes[i] for i in k.tolist()]
+    meta["confidence"] = conf.numpy().round(3)
+    meta["correct"] = meta.predicted == meta.label
+    return (*make_sheets(imgs, meta), meta)
+
+
+@st.cache_data(show_spinner=False)
+def run_sheets(run):
+    """16 camera images taken during a run (atc/sim/camera.py LiveCNNCV.save): the classes in turn, each spread over the run."""
+    from PIL import Image
+    meta = pd.read_csv(Path(run) / "cv_samples" / "cv_samples.csv").rename(columns={"pred_label": "predicted"})
+    groups = [g.iloc[np.linspace(0, len(g) - 1, min(len(g), 16)).astype(int)].to_dict("records")
+              for _, g in sorted(meta.groupby("label"), key=lambda kv: CV_ORDER.index(kv[0]) if kv[0] in CV_ORDER else 9)]
+    pick = []
+    while len(pick) < 16 and any(groups):            # round robin: every class the run had gets its share
+        for g in groups:
+            if g and len(pick) < 16:
+                pick.append(g.pop(0))
+    pick = pd.DataFrame(pick).sort_values("t", kind="stable").reset_index(drop=True)
+    imgs = [Image.open(Path(run) / "cv_samples" / f).convert("RGB") for f in pick.file]
+    return (*make_sheets(imgs, pick), pick)
+
+
+@st.cache_data(show_spinner=False)
+def cv_test_set():
+    """All held-out test predictions of the fine-tuned CNN (scripts/train_godot_cnn.py)."""
+    return pd.read_csv(CV_DIR / "test_predictions.csv"), json.loads((CV_DIR / "metrics.json").read_text())
+
+
+def cv_charts(df, note=""):
+    """Confusion matrix and accuracy by condition. df: label, pred_label, time_of_day, weather. Returns the tables."""
+    order = [c for c in CV_ORDER if c in set(df.label) | set(df.pred_label)]
+    cm = pd.crosstab(df.label, df.pred_label, normalize="index").reindex(index=[c for c in order if c in set(df.label)],
+                                                                          columns=order).fillna(0)
+    c1, c2 = st.columns(2)
+    fig = go.Figure(go.Heatmap(z=cm.values * 100, x=list(cm.columns), y=list(cm.index), colorscale="Blues", zmin=0, zmax=100,
+                               text=[[f"{v:.1%}" for v in row] for row in cm.values], texttemplate="%{text}",
+                               colorbar=dict(title="%")))
+    fig.update_layout(title="Confusion matrix (rows: true class)", xaxis_title="predicted", yaxis_title="true",
+                      yaxis_autorange="reversed", height=380, margin=dict(l=0, r=0, t=40, b=0))
+    c1.plotly_chart(fig, width="stretch")
+    acc = pd.concat([df.assign(group="time: " + df.time_of_day), df.assign(group="weather: " + df.weather)])
+    acc = acc.assign(ok=acc.label == acc.pred_label).groupby("group").ok.mean().mul(100)
+    fig = go.Figure([go.Bar(x=acc.index, y=acc.values, text=[f"{v:.1f}%" for v in acc.values], textposition="outside",
+                            marker_color="#2e86de")])
+    fig.update_layout(title="Accuracy by condition" + note, yaxis_title="accuracy %", yaxis_range=[0, 105], height=380,
+                      margin=dict(l=0, r=0, t=40, b=0))
+    c2.plotly_chart(fig, width="stretch")
+    return cm, acc
+
+
+def cv_stats():
+    st.subheader("CV module (runway obstruction CNN)")
+    if not (CV_DIR / "demo" / "demo.csv").exists():
+        st.info("CV model files missing: models/godot_cnn/ (train with scripts/train_godot_cnn.py).")
+        return
+    plain, labelled, meta = cv_sheets()
+    st.caption("16 held-out test images from the Godot runway camera (4 per class, day / dusk / night, clear / fog), "
+               "never seen in training. Left: what the camera sees. Right: the CNN's answer (green = right, red = wrong).")
+    c1, c2 = st.columns(2)
+    c1.image(plain, caption="Input sheet (4 x 4)", width="stretch")
+    c2.image(labelled, caption=f"Labelled by the CNN: {int(meta.correct.sum())} / 16 right", width="stretch")
+    df, metrics = cv_test_set()
+    m = metrics["godot_cnn_test"]
+    st.markdown(f"**Whole test set: {len(df):,} images.** Accuracy {m['acc']:.1%}; a blocked runway is caught "
+                f"{m['not_clear_recall']:.1%} of the time, and {m['not_clear_precision']:.1%} of its alarms are real.")
+    before = metrics["cv_dev_model_before_finetune_test"]
+    cm, acc = cv_charts(df, f" (before fine-tuning on Godot images: {before['acc']:.0%} overall)")
+    st.download_button("Download stats (Excel)", to_xlsx({"sample sheet": meta.set_index("file"), "confusion (row %)": (cm * 100).round(1),
+                                                           "accuracy by condition": acc.round(1).to_frame("accuracy %")}),
+                       file_name="cv_model_stats.xlsx", mime=XLSX)
+
+
+# ------------------------------------------------------------ Live Demo (a run in progress or just finished)
+def live_run():
+    """(run folder, still running): the Run button's run, else a Godot live run, else the last finished run."""
+    job = st.session_state.get("job")
+    if job_alive():
+        return Path(job["out"]), True
+    v = st.session_state.get("viewer")
+    if v and v["live"] and v["proc"].poll() is None:
+        eps = sorted((ROOT / v["out"]).glob("ep*/live.json"), key=lambda p: p.stat().st_mtime)
+        if eps:
+            return eps[-1].parent, True
+    out = st.session_state.get("show_run")
+    if not out and st.session_state.get("last_args"):
+        res = st.session_state.get("results", {}).get(run_key(st.session_state["last_args"]))
+        out = res[0] if res else None
+    if job and not job["thread"].is_alive():
+        out = job["out"]                          # finished, video still rendering
+    if out and (Path(out) / "live.json").exists():
+        return Path(out), False
+    return None, False
+
+
+def read_live(run):
+    for _ in range(3):                            # the simulator may be replacing the file right now
         try:
-            from tensorboard.backend.event_processing.event_accumulator import EventAccumulator
-            tags = {"atc/episode_return": "Return", "atc/crash_rate": "Crash rate", "atc/incident_rate": "Incident rate"}
-            series = {v: [] for v in tags.values()}
-            for d in sorted(tb.glob("*")):
-                ea = EventAccumulator(str(d)); ea.Reload()
-                for tag, name in tags.items():
-                    if tag in ea.Tags().get("scalars", []):
-                        series[name] += [(e.step, e.value) for e in ea.Scalars(tag)]
-            for name, pts in series.items():
-                if pts:
-                    pts.sort()
-                    f = go.Figure(go.Scatter(x=[p[0] for p in pts], y=[p[1] for p in pts], mode="lines"))
-                    f.update_layout(title=name + " (training)", height=250, margin=dict(l=0, r=0, t=30, b=0), xaxis_title="timesteps")
-                    for b in stage_boundaries:
-                        f.add_vline(x=b, line_dash="dot", line_color="gray")
-                    st.plotly_chart(f, width="stretch")
-        except Exception as e:  # the curves are optional
-            st.caption(f"Learning curves unavailable: {e}")
+            return json.loads((run / "live.json").read_text())
+        except (OSError, ValueError):
+            time.sleep(0.05)
+    return None
+
+
+def regression_chart(flights, key):
+    df = pd.DataFrame(flights)
+    fig = go.Figure()
+    if len(df):
+        mins = lambda c: df[c] / 60 if c in df and df[c].notna().any() else None       # noqa: E731
+        if mins("p90_s") is not None and mins("p10_s") is not None:
+            fig.add_trace(go.Scatter(x=df.id, y=mins("p90_s"), mode="lines", line=dict(width=0), showlegend=False))
+            fig.add_trace(go.Scatter(x=df.id, y=mins("p10_s"), mode="lines", fill="tonexty", fillcolor="rgba(120,120,120,0.3)",
+                                     line=dict(width=0), name="P10-P90"))
+        fig.add_trace(go.Scatter(x=df.id, y=df.eta_s / 60, mode="lines+markers", name="predicted ETA (P50)"))
+        fig.add_trace(go.Scatter(x=df.id, y=df.actual_s.astype(float) / 60, mode="markers", name="actual (truth)"))
+    fig.update_layout(title="Regression: predicted vs actual arrival", height=320, yaxis_title="minutes into the run",
+                      margin=dict(l=0, r=0, t=40, b=0), uirevision=key)
+    st.plotly_chart(fig, width="stretch", key=key)
+
+
+def rl_charts(rl, key):
+    df = pd.DataFrame(rl, columns=["t", "ret", "crash", "inc"])
+    cols = st.columns(3)
+    for c, (col, title, unit) in zip(cols, [("ret", "Return (cumulative reward)", "return"),
+                                            ("crash", "Crash rate", "crashes per 100 flights"),
+                                            ("inc", "Incident rate", "serious incidents per 100 flights")]):
+        fig = go.Figure(go.Scatter(x=df.t / 60, y=df[col], mode="lines"))
+        fig.update_layout(title=title, height=260, xaxis_title="minutes into the run", yaxis_title=unit,
+                          margin=dict(l=0, r=0, t=40, b=0), uirevision=key)
+        c.plotly_chart(fig, width="stretch", key=f"{key}_{col}")
+
+
+def camera_strip(run, cam):
+    """The newest live camera frame: the 4 runway views with the CNN's answers, as in the 4 x 4 sheet."""
+    from PIL import Image
+    try:
+        strip = Image.open(run / "live_cam.png").convert("RGB")
+    except (OSError, ValueError):
+        return
+    out = Image.new("RGB", strip.size)
+    for i, seg in enumerate(cam["segments"]):
+        tile = strip.crop((i * 256, 0, i * 256 + 256, 256))
+        out.paste(label_tile(tile, cam["pred"][i], cam["conf"][i], f"{seg} · true: {cam['truth'][i]}",
+                             cam["pred"][i] == cam["truth"][i]), (i * 256, 0))
+    st.image(out, caption=f"Runway camera at {cam['t'] / 60:.1f} min ({cam['time_of_day']}, {cam['weather']}): "
+                          "threshold, touchdown, mid, far end", width="stretch")
+
+
+@st.fragment(run_every=1)
+def live_view():
+    """A run in progress: polled once a second."""
+    run, alive = live_run()
+    if not alive:
+        st.rerun()                                # run over: the whole page switches to the finished view
+    d = read_live(run) if run else None
+    if not d:
+        st.info("Waiting for the first data from the run...")
+        return
+    st.caption(f":orange[**Live:** `{rel(run)}` · {d['policy']} · {d['t'] / 60:.1f} min simulated · "
+               f"{len(d['flights'])} / {d['n_flights']} flights so far]")
+    st.subheader("CV module: live runway camera")
+    if d.get("cam"):
+        camera_strip(run, d["cam"])
+    else:
+        st.info(f"No camera images: this run uses the `{d['cv_source']}` camera source (images need `godot_cnn_live`).")
+    st.subheader("Regression module")
+    regression_chart(d["flights"], "live_reg")
+    st.subheader("RL module")
+    rl_charts(d["rl"], "live_rl")
+
+
+def finished_view(run):
+    d = read_live(run)
+    if not d:
+        st.info("This run has no live data (it was made before the Live Demo existed). Run it again.")
+        return
+    st.caption(f"Finished run `{rel(run)}` · {d['policy']} · {d['t'] / 60:.1f} min simulated · {d['n_flights']} flights")
+    st.subheader("Regression module (this run)")
+    regression_chart(d["flights"], "run_reg")
+    st.subheader("CV module (this run's camera)")
+    if (run / "cv_frames.csv").exists() and (run / "cv_samples" / "cv_samples.csv").exists():
+        plain, labelled, pick = run_sheets(str(run))
+        frames = pd.read_csv(run / "cv_frames.csv")
+        st.caption(f"{len(frames):,} camera answers in this run (4 runway zones per frame). The sheet: 16 of the run's camera "
+                   "images (each class it saw, spread over the run). Green = right, red = wrong.")
+        c1, c2 = st.columns(2)
+        c1.image(plain, caption="Camera images from the run (4 x 4)", width="stretch")
+        c2.image(labelled, caption=f"Labelled by the CNN: {int((pick.predicted == pick.label).sum())} / {len(pick)} right",
+                 width="stretch")
+        cv_charts(frames, f" ({(frames.label == frames.pred_label).mean():.1%} overall)")
+    else:
+        st.info(f"No camera images: this run used the `{d['cv_source']}` camera source (images need `godot_cnn_live`).")
+    st.subheader(f"RL module ({d['policy']} controller, this run)")
+    rl_charts(d["rl"], "run_rl")
+
+
+with tab_demo:
+    demo_view = st.segmented_control("View", ["Model Stats", "Live Demo"], default="Model Stats", key="demo_view",
+                                     label_visibility="collapsed")
+    if demo_view == "Live Demo":
+        run, alive = live_run()
+        if alive:
+            live_view()
+        elif run:
+            finished_view(run)
+        else:
+            st.info("The Live Demo shows a run while it is going and after it has finished. Press **Run** in the "
+                    "Simulation tab (or open the 3D simulator) first.")
+    else:
+        st.subheader("Regression module (arrival predictor)")
+        db = TrafficDB.get()
+        day = int(st.number_input(f"Day of Dec 2024 ({AIRPORT})", 1, 31, 15, key="md_day"))
+        d = db.days.get((AIRPORT, day))
+        if d is not None:
+            n = N_DEMO_FLIGHTS
+            st.caption(f"First {n} flights of the day.")
+            df = pd.DataFrame(dict(flight=d["fid"][:n], eta_min=d["eta"][:n] / 60, p10_min=d["p10"][:n] / 60, p90_min=d["p90"][:n] / 60, actual_min=d["actual"][:n] / 60))
+            fig = go.Figure()
+            fig.add_trace(go.Scatter(x=df.flight, y=df.p90_min, mode="lines", line=dict(width=0), showlegend=False))
+            fig.add_trace(go.Scatter(x=df.flight, y=df.p10_min, mode="lines", fill="tonexty", fillcolor="rgba(120,120,120,0.3)", line=dict(width=0), name="P10-P90"))
+            fig.add_trace(go.Scatter(x=df.flight, y=df.eta_min, mode="lines+markers", name="predicted ETA (P50)"))
+            fig.add_trace(go.Scatter(x=df.flight, y=df.actual_min, mode="markers", name="actual (truth)"))
+            fig.update_layout(height=350, yaxis_title="minutes after midnight (local)")
+            st.plotly_chart(fig, width="stretch")
+            df["error_min"] = df.actual_min - df.eta_min
+            st.download_button("Download stats (Excel)", to_xlsx({f"{AIRPORT} Dec {day}": df.set_index("flight").round(1)}),
+                               file_name=f"regression_{AIRPORT}_dec{day:02d}.xlsx", mime=XLSX)
+        cv_stats()
+
+        st.subheader("RL module (PPO controller)")
+        if report:
+            ctl = pd.DataFrame(report["controllers"]).T
+            show = ["flights", "crashes_per_100", "incidents_per_100", "emergencies_in_time_pct", "mean_delay_min", "holds_per_flight",
+                    "go_arounds_per_flight", "diverts_per_flight", "instructions_per_flight", "mean_return"]
+            fig = go.Figure([go.Bar(name=label, x=ctl.index, y=ctl[col]) for col, label in
+                             [("crashes_per_100", "Crashes per 100 flights"), ("incidents_per_100", "Serious incidents per 100 flights")]])
+            fig.update_layout(title="Safety by controller (test seeds, lower is better)", barmode="group", height=350)
+            st.plotly_chart(fig, width="stretch")
+            sc_tbl = pd.DataFrame({k: {s: ("PASS" if v["passed"] else "FAIL") for s, v in r.items()} for k, r in report["scenarios"].items()})
+            sheets = {"controllers": ctl[show].round(3), "scenarios S1-S17": sc_tbl}
+            sheets.update({f"complications {k}": pd.DataFrame(v).round(3) for k, v in report["per_complication"].items()})
+            st.download_button("Download stats (Excel)", to_xlsx(sheets), file_name="rl_eval_report.xlsx", mime=XLSX)
+        else:
+            st.info("No evaluation report yet: run `python -m atc.rl.evaluate`.")
+        tb = ROOT / "runs" / "tb"
+        stage_boundaries = []
+        meta_p = MODEL_DIR / "train_meta.json"
+        if meta_p.exists():
+            budgets = json.load(open(meta_p)).get("budgets", [])
+            stage_boundaries = [sum(budgets[:i + 1]) for i in range(len(budgets) - 1)]
+        for name, pts in learning_curves(str(tb)).items():
+            if pts:
+                f = go.Figure(go.Scatter(x=[p[0] for p in pts], y=[p[1] for p in pts], mode="lines"))
+                f.update_layout(title=name + " (training)", height=250, margin=dict(l=0, r=0, t=30, b=0), xaxis_title="timesteps")
+                for b in stage_boundaries:
+                    f.add_vline(x=b, line_dash="dot", line_color="gray")
+                st.plotly_chart(f, width="stretch")
