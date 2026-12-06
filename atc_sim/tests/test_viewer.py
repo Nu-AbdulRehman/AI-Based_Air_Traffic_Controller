@@ -165,3 +165,19 @@ def test_loop_source_starts_the_next_episode(tmp_path):
     assert "episode 2" in src.data.title and src.engine.t < first.t_end
     src.close()
     assert (tmp_path / "ep002" / "metrics.json").exists()
+
+
+def test_live_source_simulates_in_the_background_for_the_godot_window():
+    """wait=False returns at once; a worker thread keeps the engine ahead of the view clock."""
+    import time
+    src = LiveSource(ARGS, CFG)
+    t = src.data.t0 + 200
+    c0 = time.perf_counter()
+    src.advance_to(t, wait=False)
+    assert time.perf_counter() - c0 < 0.05
+    while src.engine.t < t and time.perf_counter() - c0 < 60:
+        time.sleep(0.05)
+    with src.data.lock:
+        assert src.engine.t >= t and src.data.t_end >= t - 15
+    src._stop = True
+    src._worker.join()

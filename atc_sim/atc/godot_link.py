@@ -18,6 +18,8 @@ The run folder is written by the source as usual (live runs: when the episode en
 """
 import json
 import math
+import os
+import select
 import socket
 import subprocess
 import time
@@ -68,9 +70,10 @@ def frame(data, t, clock, speed):
             p = gr.landed_pose(data, fid, t)                # landed: roll-out, taxi, gate or 27R take-off
             if p is not None:
                 x, y, z, yaw, pitch, gear = p
+                lp = gr.landed[fid]                         # the chase camera lets go once the roll-out is over
                 planes.append(dict(id=fid, type=aircraft_type(fid, tr.weight), x=round(x, 2), y=round(y, 2), z=round(z, 2),
                                    yaw=round(yaw, 4), pitch=round(pitch, 4), bank=0.0, gear=gear,
-                                   phase="taxi", crash=False))
+                                   phase="rollout" if t < lp.td + lp.t_roll else "taxi", crash=False))
                 continue
             if t >= data.td[fid]:
                 continue
@@ -86,6 +89,42 @@ def frame(data, t, clock, speed):
     unknown = any(kind == "unknown" and a <= t < b for s, a, b, kind, cls in data.wins)
     return dict(t=round(t, 2), clock=clock(t), title=data.title, speed=speed, aircraft=planes + blockers, runway=runway,
                 vehicles=vehicles, unknown=unknown)
+
+
+class Feed:
+    """New lines for the HUD logs, up to view time t: ATC instructions and flight events (atc_godot/scripts/hud.gd).
+    `episode` counts the episodes, so Godot clears its logs when the next one starts."""
+
+    def __init__(self):
+        self.data, self.episode = None, 0
+
+    def take(self, data, t, clock):
+        if data is not self.data:
+            self.data, self.ni, self.ne = data, 0, 0
+            self.episode += 1
+        out = []
+        while self.ni < len(data.instr) and data.instr[self.ni][0] <= t:
+            ti, fid, text = data.instr[self.ni][:3]
+            self.ni += 1
+            out.append(dict(t=round(ti), at=clock(ti)[11:16], fid=fid, kind="instr", text=text))
+        while self.ne < len(data.ticker) and data.ticker[self.ne][0] <= t:
+            ti, text, level, fid = data.ticker[self.ne]
+            self.ne += 1
+            out.append(dict(t=round(ti), at=clock(ti)[11:16], fid=fid, kind="event", level=level, text=text))
+        return sorted(out, key=lambda e: e["t"])
+
+
+def command(source, d, t):
+    """A HUD button press from Godot ({"cmd": "vehicle" | "debris" | "create" | "update", ...}); live runs only."""
+    if not getattr(source, "live", False) or source.data.finished:
+        return
+    c = d.get("cmd")
+    if c in ("vehicle", "debris"):
+        source.inject_event(c, t)
+    elif c == "create":
+        source.create_flight(d.get("weight", "M"), float(d.get("bearing", 90)), float(d.get("fuel", 60)), d.get("emergency") or None)
+    elif c == "update" and d.get("id"):
+        source.update_flight(d["id"], t, fuel=d.get("fuel"), emergency=d.get("emergency") or None)
 
 
 def clock_fn(source):
@@ -126,13 +165,17 @@ def run(source, speed=30, godot=GODOT, start_t=None, godot_args=()):
     data = source.data
     t = float(data.t0 or 0.0) if start_t is None else float(start_t)
     last = time.perf_counter()
+    feed, inbox = Feed(), b""
     print(f"godot: streaming '{data.title}' at {speed}x on port {port}", flush=True)
+    stop = os.environ.get("ATC_VIEWER_STOP")         # Streamlit's "Close 3D simulator" button creates this file
     try:
         while proc.poll() is None:
+            if stop and os.path.exists(stop):
+                break                                  # same as closing the window: the run is still saved
             now = time.perf_counter()
             t_next = t + (now - last) * speed
             last = now
-            source.advance_to(t_next)
+            source.advance_to(t_next, wait=False) if source.live else source.advance_to(t_next)
             if data.finished and hasattr(source, "next_episode") and t_next >= data.t_end + TAIL_S:
                 source.next_episode()                   # looping live run: the next episode starts
                 data, clock = source.data, clock_fn(source)
@@ -145,7 +188,24 @@ def run(source, speed=30, godot=GODOT, start_t=None, godot_args=()):
             elif source.live:
                 t_next = min(t_next, data.t_end)        # never run ahead of the simulator
             t = t_next
-            conn.sendall((json.dumps(frame(data, t, clock, speed), separators=(",", ":")) + "\n").encode())
+            while select.select([conn], [], [], 0)[0]:          # HUD button presses
+                chunk = conn.recv(4096)
+                if not chunk:
+                    raise ConnectionError("Godot closed")
+                inbox += chunk
+                while b"\n" in inbox:
+                    line, inbox = inbox.split(b"\n", 1)
+                    try:
+                        with data.sim_lock:
+                            command(source, json.loads(line), t)
+                    except (ValueError, KeyError, TypeError, AttributeError) as e:
+                        print("godot: bad command", line[:200], e, flush=True)
+            with data.lock:                             # the simulator thread adds data in between frames
+                msg = frame(data, t, clock, speed)
+                msg.update(log=feed.take(data, t, clock), episode=feed.episode, live=bool(source.live and not data.finished))
+                if msg["live"] and hasattr(source, "busy"):
+                    msg.update(busy=source.busy(t), airborne=source.airborne_ids())
+            conn.sendall((json.dumps(msg, separators=(",", ":")) + "\n").encode())
             time.sleep(max(0.0, 1.0 / FPS - (time.perf_counter() - now)))
     except (ConnectionError, OSError):
         pass                                           # window closed
@@ -175,9 +235,13 @@ def record(run_dir, out_mp4=None, speed=60, fps=30, size=(1280, 720), godot=GODO
     with tempfile.TemporaryDirectory() as tmp:
         frames, avi = Path(tmp) / "frames.jsonl", Path(tmp) / "replay.avi"
         n = int((data.t_end + TAIL_S - data.t0) * fps / speed) + 1
+        feed = Feed()
         with open(frames, "w") as f:
             for k in range(n):
-                f.write(json.dumps(frame(data, data.t0 + k * speed / fps, clock, speed), separators=(",", ":")) + "\n")
+                t = data.t0 + k * speed / fps
+                msg = frame(data, t, clock, speed)
+                msg.update(log=feed.take(data, t, clock), episode=feed.episode, live=False)
+                f.write(json.dumps(msg, separators=(",", ":")) + "\n")
         log = Path(tmp) / "godot.log"
         with open(log, "w") as f:               # a file, not a pipe: Godot must never block on its output
             r = subprocess.run([str(godot), "--path", str(PROJECT), "--resolution", f"{size[0]}x{size[1]}", "--write-movie",

@@ -72,3 +72,14 @@ def test_live_regression_matches_saved_predictions():
     for f in fl:
         i = row[f.flight_id.rstrip("b")]
         assert abs(f.eta_s - (d["eta"][i] - origin)) < 0.01 and abs(f.eta_p90_s - (d["p90"][i] - origin)) < 0.01
+
+
+def test_hud_log_feed_sends_each_line_once_in_time_order():
+    clock = lambda t: f"2024-12-20 00:{int(t) // 60:02d}"          # noqa: E731
+    data = SimpleNamespace(instr=[(60.0, "DL1", "DL1, descend", 0, "")], ticker=[(30.0, "DL1 entered the sector", "ok", "DL1")])
+    feed = G.Feed()
+    first = feed.take(data, 100.0, clock)
+    assert [e["kind"] for e in first] == ["event", "instr"] and first[1]["at"] == "00:01"
+    assert feed.take(data, 200.0, clock) == [] and feed.episode == 1
+    feed.take(SimpleNamespace(instr=[], ticker=[]), 0.0, clock)                     # next episode: Godot clears its logs
+    assert feed.episode == 2

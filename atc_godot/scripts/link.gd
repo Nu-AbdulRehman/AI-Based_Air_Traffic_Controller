@@ -108,6 +108,7 @@ func apply_state() -> void:
 			Basis(Vector3.UP, a["yaw"]) * Basis(Vector3.RIGHT, a["pitch"]) * Basis(Vector3.BACK, a["bank"]),
 			Vector3(a["x"], a["y"] + ac.ground_offset, a["z"])))
 		ac.set_gear(a["gear"])
+		ac.set_meta("phase", a["phase"])
 	for id in planes.keys():
 		if not seen.has(id):
 			planes[id].queue_free()
@@ -212,5 +213,14 @@ func hud_text() -> String:
 	return s
 
 
-func plane_ids() -> Array:
-	return planes.keys()
+func send(d: Dictionary) -> void:               # HUD button press: atc_sim/atc/godot_link.py command()
+	if tcp.get_status() == StreamPeerTCP.STATUS_CONNECTED:
+		tcp.put_data((JSON.stringify(d) + "\n").to_utf8_buffer())
+
+
+func plane_ids() -> Array:                      # aircraft the camera can chase: not taxiing, not parked on the runway
+	var ids := []
+	for id in planes:
+		if not planes[id].get_meta("phase", "") in ["taxi", "ground"]:
+			ids.append(id)
+	return ids

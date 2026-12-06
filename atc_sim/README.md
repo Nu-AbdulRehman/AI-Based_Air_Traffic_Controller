@@ -39,6 +39,12 @@ ETA predictions: generated traffic runs the regression model (`models/regression
 scenario is built (`data/arrivals_dec.parquet` carries the inputs; rebuild it with `python scripts/train_regression.py --no-train`).
 - **Controls (Godot window):** F = chase the next aircraft, 1-4 = views (2 = the whole of 27L from high beyond its far
   end), WASD / QE = move (Shift = fast), right-drag = look.
+- **On-screen panels (Godot window, `atc_godot/scripts/hud.gd`):** `?` top left (hover, or press H) shows the run
+  information and the keys. Bottom left: the log of ATC instructions, each with a tag in the flight's tail colour.
+  Right (live runs): **Vehicle** (a vehicle crosses the runway), **Debris**, **Create** (add an arrival: weight class,
+  entry bearing, fuel, emergency) and **Update** (set an airborne flight's fuel or give it an emergency). A button
+  is disabled while its last event is still going on. When chasing an aircraft (F) the log shows only that flight's
+  instructions and events, and its tag is top right. Every button press is an intervention: the run is marked modified.
 - **Ground movements (`atc/ground.py`):** nothing pops in or out. Landed aircraft roll out, exit and taxi on the real
   ATL taxiways to a gate (70 %) or to 27R, where they take off and climb away. A vehicle or aircraft blocking the runway
   drives in from the airfield, arrives as the block starts and drives back when it ends. Debris is dropped by a

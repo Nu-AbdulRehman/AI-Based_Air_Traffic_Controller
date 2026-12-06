@@ -29,7 +29,7 @@ var weather: Node3D
 var link: Node                         # link.gd when started by Python (-- --link=<port>)
 var follow := ""                        # id of the aircraft the camera chases (F key)
 var cam: Camera3D
-var hud: Label
+var hud: Control
 var clock_running := false
 var look := Vector2.ZERO
 
@@ -74,15 +74,6 @@ func _ready() -> void:
 	add_child(cam)
 	set_view("threshold")
 
-	hud = Label.new()
-	hud.position = Vector2(10, 8)
-	hud.add_theme_color_override("font_color", Color.WHITE)
-	hud.add_theme_color_override("font_outline_color", Color.BLACK)
-	hud.add_theme_constant_override("outline_size", 4)
-	var layer := CanvasLayer.new()
-	layer.add_child(hud)
-	add_child(layer)
-
 	var args := cli_args()
 	if args.has("link") or args.has("play"):
 		link = Node.new()
@@ -90,6 +81,14 @@ func _ready() -> void:
 		link.world = self
 		link.process_priority = -1             # planes move before the chase camera, so it is not one frame behind
 		add_child(link)
+	hud = Control.new()                        # scripts/hud.gd: help, logs, event buttons
+	hud.set_script(load("res://scripts/hud.gd"))
+	hud.world = self
+	hud.link = link
+	var layer := CanvasLayer.new()
+	layer.add_child(hud)
+	add_child(layer)
+	if link != null:
 		while not terrain.ready_done:
 			await get_tree().process_frame
 		if args.has("wx"):
@@ -102,7 +101,7 @@ func _ready() -> void:
 			set_view(args["view"])
 		if args.has("follow"):                 # chase this aircraft (or the first one) once it exists
 			var want := String(args["follow"])
-			while not link.planes.has(want) and (want != "" or link.planes.is_empty()):
+			while not link.planes.has(want) and (want != "" or link.plane_ids().is_empty()):
 				await get_tree().process_frame
 			follow = want if want != "" else link.plane_ids()[0]
 		if args.has("look-block"):             # frame the first runway obstruction from close by, at runway camera height
@@ -116,7 +115,7 @@ func _ready() -> void:
 		if args.has("snap"):                   # testing: save one frame after N seconds, then quit
 			await get_tree().create_timer(float(args.get("snap-after", "15"))).timeout
 			get_viewport().get_texture().get_image().save_png(args["snap"])
-			print("snap ", args["snap"], "  ", hud.text.replace("\n", " | "))
+			print("snap ", args["snap"], "  ", link.hud_text().replace("\n", " | "))
 			get_tree().quit()
 	if args.has("dataset") or args.has("camera"):     # CNN images: lighting as in the training set
 		airport.always_on = false
@@ -236,6 +235,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_BRACKETLEFT: sky.set_time(sky.hour - 0.5)
 			KEY_BRACKETRIGHT: sky.set_time(sky.hour + 0.5)
 			KEY_T: clock_running = not clock_running
+			KEY_H: hud.toggle_help()
+			KEY_ESCAPE: hud.close_dialog()
 			KEY_1: set_view("approach")
 			KEY_2: set_view("runway")
 			KEY_3: set_view("overview")
@@ -256,10 +257,13 @@ func _process(dt: float) -> void:
 		float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)),
 		float(Input.is_key_pressed(KEY_E)) - float(Input.is_key_pressed(KEY_Q)),
 		float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W)))
+	if get_viewport().gui_get_focus_owner() is LineEdit:       # typing in a HUD dialog: keys are not moves
+		v = Vector3.ZERO
 	var speed := 400.0 if Input.is_key_pressed(KEY_SHIFT) else 60.0
 	cam.position += cam.basis * v * speed * dt
-	if follow != "" and link != null and not link.planes.has(follow):   # chased plane landed / left: take the next one
-		follow = "" if link.planes.is_empty() else link.plane_ids()[0]
+	if follow != "" and link != null and not link.plane_ids().has(follow):   # chased plane landed / left: take the next one
+		var ids: Array = link.plane_ids()
+		follow = "" if ids.is_empty() else ids[0]
 	if follow != "" and link != null and link.planes.has(follow):
 		var ac: Node3D = link.planes[follow]
 		var behind := ac.global_basis.z.normalized()           # model forward is -z
@@ -269,10 +273,3 @@ func _process(dt: float) -> void:
 		look = Vector2(cam.rotation.y, cam.rotation.x)
 	if clock_running:
 		sky.set_time(sky.hour + dt * 0.25)           # 1 real second = 15 sim minutes
-	if link != null:
-		if not link.lines.is_empty():          # recording a video: no key hints
-			hud.text = link.hud_text()
-			return
-		hud.text = link.hud_text() + "\nF chase next aircraft" + (" (" + follow + ")" if follow != "" else "") + "   1-4 views   WASD/QE move (Shift fast)   right-drag look"
-		return
-	hud.text = sky.clock_text() + "\n[ ] time   T run clock   1-4 views   WASD/QE move (Shift fast)   right-drag look"

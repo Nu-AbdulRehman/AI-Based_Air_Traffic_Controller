@@ -8,6 +8,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 from pathlib import Path
@@ -105,12 +106,13 @@ def rel(p):
 def launch_viewer(cmd_args, out=None):
     """Start the Godot 3D simulator as its own process (it opens windows on this computer)."""
     log = None
+    stop = Path(tempfile.gettempdir()) / f"atc_viewer_stop_{time.time_ns()}"
     if out is not None:
         Path(out).mkdir(parents=True, exist_ok=True)
         log = open(Path(out) / "viewer.log", "w")
     p = subprocess.Popen([sys.executable, "-m", "atc.viewer", *cmd_args], cwd=ROOT, stdout=log or subprocess.DEVNULL,
-                         stderr=subprocess.STDOUT, start_new_session=True)
-    st.session_state["viewer"] = dict(proc=p, out=None if out is None else str(out), live=out is not None)
+                         stderr=subprocess.STDOUT, start_new_session=True, env=dict(os.environ, ATC_VIEWER_STOP=str(stop)))
+    st.session_state["viewer"] = dict(proc=p, out=None if out is None else str(out), live=out is not None, stop=str(stop))
 
 
 @st.fragment(run_every=2)
@@ -119,7 +121,14 @@ def viewer_status():
     if not v:
         return
     p = v["proc"]
+    if p.poll() is None and Path(v["stop"]).exists():
+        st.info("Closing the 3D simulator: saving the current episode...")
+        return
     if p.poll() is None:
+        if st.button("Close 3D simulator", key="close_viewer", help="Closes the Godot windows. Same as closing the window "
+                     "yourself: the current episode still runs to its end (without drawing) and is saved."):
+            Path(v["stop"]).touch()
+            st.rerun(scope="fragment")
         n = len(list((ROOT / v["out"]).glob("ep*/metrics.json"))) if v["live"] else 0
         st.info(f"3D simulator is open (window on this computer, pid {p.pid}). It keeps running new episodes "
                 f"({n} saved so far); close the window to stop." if v["live"] else f"3D replay window is open (pid {p.pid}).")

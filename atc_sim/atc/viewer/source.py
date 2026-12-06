@@ -9,12 +9,15 @@ runway windows and the ticker. The renderer only reads RunData, so live and repl
 - ReplaySource reads a finished run folder.
 """
 import json
+import math
+import random
+import threading
 import time
 from pathlib import Path
 
 import pandas as pd
 
-from ..contracts import Closure, Complication
+from ..contracts import Closure, Complication, FlightSpec
 from ..sim.engine import ClosureState, Onset
 from ..view3d import common as CM
 
@@ -39,6 +42,8 @@ class RunData:
         self.finished = False
         self.metrics = None
         self.out_dir = None
+        self.lock = threading.Lock()        # live window: held while the simulator adds data and while a frame reads it
+        self.sim_lock = threading.RLock()   # held while the engine steps and while a HUD button changes it
 
     def track(self, fid):
         tr = self.flights.get(fid)
@@ -143,6 +148,10 @@ class LiveSource:
         d.modified = mod
         self._n_trace = self._n_events = self._n_instr = 0
         self.step_ms = 0.0
+        self._worker, self._want, self._stop = None, None, False
+        self.busy_until = {}          # Godot HUD buttons: event kind -> sim time until it is over (cooldown)
+        self.created = []             # flights added from the HUD ("Create")
+        self.rng = random.Random(args.get("seed"))
         self._ingest()
         if d.t0 is None:              # no trace sample yet: the view clock starts at the engine clock
             d.t0 = d.t_end = float(self.engine.t)
@@ -168,8 +177,16 @@ class LiveSource:
         self._n_instr = len(recs)
         d.sync_tracks()
 
-    def advance_to(self, t_view):
-        """Simulate until the engine is LOOKAHEAD_S ahead of the view clock (or the episode ends)."""
+    def advance_to(self, t_view, wait=True):
+        """Simulate until the engine is LOOKAHEAD_S ahead of the view clock (or the episode ends).
+        wait=False (the Godot window): return at once and let a worker thread do the simulating, so a slow decision
+        step (PPO, the live CNN camera, about 0.4 s) never holds up the frames sent to Godot."""
+        if not wait:
+            self._want = t_view
+            if self._worker is None:
+                self._worker = threading.Thread(target=self._work, daemon=True)
+                self._worker.start()
+            return
         if self.ep.done:
             self._finish()
             return
@@ -181,6 +198,23 @@ class LiveSource:
             self.step_ms = (time.perf_counter() - c0) * 1000.0
             self._ingest()
         if self.ep.done:
+            self._finish()
+
+    def _work(self):
+        d = self.data
+        while not self._stop and not self.ep.done:
+            if self.engine.t >= self._want + LOOKAHEAD_S:
+                time.sleep(0.01)
+                continue
+            with d.sim_lock:
+                c0 = time.perf_counter()
+                self.ep.step()
+                self.step_ms = (time.perf_counter() - c0) * 1000.0
+            with d.lock:
+                self._ingest()
+        if self.ep.done and not self._stop:
+            with d.lock:
+                self._ingest()
             self._finish()
 
     def _finish(self):
@@ -237,8 +271,74 @@ class LiveSource:
     def airborne_ids(self):
         return [ac.fid for ac in self.engine.airborne if not ac.resolved]
 
+    # ---------------------------------------------------------------- Godot HUD buttons
+    EVENT_MIN = {"vehicle": 2.0, "debris": 5.0}
+
+    def inject_event(self, kind, t_view):
+        """HUD "Vehicle" / "Debris": a ground vehicle crossing, or debris, on a random runway segment."""
+        if self.busy(t_view).get(kind):
+            return None
+        mins = self.EVENT_MIN[kind]
+        rec = self.inject_block(self.rng.choice(CM.SEG_NAMES), "ground_vehicle" if kind == "vehicle" else "debris", mins)
+        self.busy_until[kind] = self.engine.t + mins * 60.0 + 160.0       # + the drive off / clean-up (atc/ground.py)
+        return rec
+
+    def create_flight(self, weight="M", bearing=90.0, fuel=60.0, emergency=None):
+        """HUD "Create": a new arrival that enters now at the given bearing, with the given entry fuel and, optionally,
+        an emergency from entry. Its real arrival is its no-instruction arrival."""
+        from ..sim import aircraft as A
+        eng = self.engine
+        fid = f"USR{len(self.created) + 1}"
+        weight = weight if weight in ("M", "H") else "M"
+        bearing = float(bearing) % 360.0
+        t1, t2 = A.nominal_times(weight, bearing)
+        tick = float(self.cfg["sim"]["tick_s"])
+        spawn = math.ceil(eng.t / tick) * tick + tick
+        arr = spawn + t1 + t2
+        low = emergency == "low_fuel"
+        spec = FlightSpec(fid, weight, actual_arrival_s=arr, scheduled_s=arr, eta_s=arr, eta_p10_s=arr - 120.0,
+                          eta_p90_s=arr + 120.0, entry_bearing_deg=bearing, entry_fuel_min=min(float(fuel), 22.0) if low else float(fuel),
+                          fuel_state="low_fuel" if low else "normal", spawn_s=spawn)
+        eng.sc.flights.append(spec)
+        eng.spec_by_id[fid] = spec
+        eng.n_flights += 1
+        eng.pending.append(spec)
+        eng.pending.sort(key=lambda f: f.spawn_s)
+        if emergency and not low:
+            o = Onset(Complication(emergency, fid, {"entry": True}))
+            eng.onsets.append(o)
+            eng.onsets_by_fid.setdefault(fid, []).append(o)
+        self.data.weights[fid] = weight
+        self.created.append(fid)
+        return self._note("create_flight", flight=fid, weight=weight, bearing=round(bearing), fuel=float(fuel),
+                          emergency=emergency or "")
+
+    def update_flight(self, fid, t_view, fuel=None, emergency=None):
+        """HUD "Update": set an airborne flight's fuel (minutes left) and / or give it an emergency."""
+        ac = self.engine.by_id.get(fid)
+        if ac is None or ac.resolved:
+            return None
+        if fuel is not None:
+            ac.fuel = max(1.0, float(fuel))
+            self.engine.mark_dirty(ac)
+            self._note("set_fuel", flight=fid, fuel=float(fuel))
+        if emergency:
+            self.inject_emergency(fid, emergency)
+        self.busy_until["update"] = t_view + 60.0
+        return fid
+
+    def busy(self, t_view):
+        """Cooldowns at view time t_view: an event of the same kind is still going on."""
+        d = self.data
+        out = {k: t_view < self.busy_until.get(k, -1.0) for k in ("vehicle", "debris", "update")}
+        out["create"] = any(f not in d.res or d.res[f][0] > t_view for f in self.created)
+        return out
+
     def close(self):
         """Window closed: run the rest of the episode headless and write the run folder."""
+        if self._worker is not None:
+            self._stop = True
+            self._worker.join()
         if not self.data.finished:
             self.ep.run()
             self._finish()
@@ -332,8 +432,8 @@ class TrainingSource:
     def engine(self):
         return self.inner.engine
 
-    def advance_to(self, t):
-        self.inner.advance_to(t)
+    def advance_to(self, t, wait=True):
+        self.inner.advance_to(t, wait)
 
     def inject_block(self, *a, **k):
         return self.inner.inject_block(*a, **k)
