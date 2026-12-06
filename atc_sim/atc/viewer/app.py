@@ -107,8 +107,9 @@ class Viewer:
         self.states, self.items, self.active = {}, [], []
         self.rwy, self.runway_labels = ([None] * 4, False), []
         self.counts = dict(air=0, landed=0, div=0, crash=0)
-        self.training = hasattr(source, "next_episode")
-        self._hold = 0.0                  # watch-training: seconds the finished episode stays on screen
+        self.training = hasattr(source, "pol_snapshot")      # watching training (TrainingSource)
+        self.loops = hasattr(source, "next_episode")          # training or a looping live run (LoopSource)
+        self._hold = 0.0                  # seconds the finished episode stays on screen before the next one
         # ImGui overlay
         win = _OffscreenWin(base.win) if offscreen else base.win
         if not base.buttonThrowers:
@@ -224,6 +225,7 @@ class Viewer:
         d, src = self.data, self.src
         if self.training:
             src.read_progress()
+        if self.loops:
             if d.finished and self.t >= self.t_avail() - 1e-6:
                 self._hold += dt
                 if self._hold > 3.0:          # show the result for 3 s, then fly the next episode with the newest snapshot
@@ -238,7 +240,7 @@ class Viewer:
             avail = self.t_avail()
             if self.t >= avail:
                 self.t = avail
-                if d.finished and not self.training:
+                if d.finished and not self.loops:
                     self.playing = False
         elif src.live:
             src.advance_to(self.t)

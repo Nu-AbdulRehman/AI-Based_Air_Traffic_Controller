@@ -111,12 +111,17 @@ def viewer_status():
         return
     p = v["proc"]
     if p.poll() is None:
-        st.info(f"3D simulator is open (window on this computer, pid {p.pid}). Close the window to finish the run.")
+        n = len(list((ROOT / v["out"]).glob("ep*/metrics.json"))) if v["live"] else 0
+        st.info(f"3D simulator is open (window on this computer, pid {p.pid}). It keeps running new episodes "
+                f"({n} saved so far); close the window to stop." if v["live"] else f"3D replay window is open (pid {p.pid}).")
         return
     if not v["live"]:
         st.caption("Desktop replay window closed.")
         return
     out = ROOT / v["out"]
+    eps = sorted(out.glob("ep*/metrics.json"))       # looping live run: one folder per episode, show the last
+    if eps:
+        out = eps[-1].parent
     if (out / "metrics.json").exists():
         st.success(f"3D simulator run saved to `{rel(out)}`.")
         if st.button("Show this run below", key="show_viewer_run"):
@@ -124,7 +129,7 @@ def viewer_status():
             st.session_state.pop("last_args", None)
             st.rerun()
     else:
-        st.error(f"The 3D simulator stopped without saving a run (exit code {p.returncode}). See `{rel(out / 'viewer.log')}`.")
+        st.error(f"The 3D simulator stopped without saving a run (exit code {p.returncode}). See `{rel(ROOT / v['out'] / 'viewer.log')}`.")
 
 
 REPLAY_H = 720

@@ -121,6 +121,11 @@ def run(source, speed=30, godot=GODOT, start_t=None, godot_args=()):
             t_next = t + (now - last) * speed
             last = now
             source.advance_to(t_next)
+            if data.finished and hasattr(source, "next_episode") and t_next >= data.t_end + TAIL_S:
+                source.next_episode()                   # looping live run: the next episode starts
+                data, clock = source.data, clock_fn(source)
+                t_next = float(data.t0 or 0.0)
+                print(f"godot: next episode '{data.title}'", flush=True)
             if data.finished:
                 t_next = min(t_next, data.t_end + TAIL_S)
             elif source.live:

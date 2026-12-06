@@ -8,9 +8,10 @@
   python -m atc.viewer --train                             train PPO from scratch in the background and watch it learn
   python -m atc.viewer --watch-training runs/train_live_X/live   watch a training started with atc.rl.train --live
 
-A live run is saved as a run folder (default runs/viewer_<date>_<time>) when the episode ends or the window is
-closed; the Streamlit dashboard reads it like any other run. Keys: space play / pause, 1-5 speed,
-left / right 30 s (replay), Esc clear the selection.
+A live run keeps going until the window is closed: each finished episode is saved (runs/viewer_<date>_<time>/ep001, ...)
+and the next starts (random traffic: next seed; a scenario: again). --once stops after one episode. The Streamlit
+dashboard reads each episode folder like any other run. Keys: space play / pause, 1-5 speed, left / right 30 s
+(replay), Esc clear the selection.
 """
 import argparse
 import json
@@ -38,6 +39,7 @@ def parse(argv=None):
     ap.add_argument("--setup", metavar="JSON", help="full run settings as the Streamlit Run tab builds them (overrides the above)")
     ap.add_argument("--out", help="run folder to write (live runs; default runs/viewer_<time>)")
     ap.add_argument("--no-save", action="store_true", help="do not write a run folder")
+    ap.add_argument("--once", action="store_true", help="live runs: stop after one episode (default: keep going, next seed / same scenario)")
     ap.add_argument("--speed", type=int, choices=[5, 10, 30, 60, 120], help="playback speed (default 30, or 60 when watching training)")
     ap.add_argument("--train-envs", type=int, default=6, help="--train: parallel training environments (default 6, leaves CPU for the window)")
     ap.add_argument("--train-args", default="", help='--train: extra atc.rl.train arguments, e.g. "--stage 0 --steps 300000"')
@@ -89,7 +91,7 @@ def start_training(a):
 
 
 def make_source(a):
-    from .source import LiveSource, ReplaySource, TrainingSource
+    from .source import LiveSource, LoopSource, ReplaySource, TrainingSource
     if a.replay:
         return ReplaySource(a.replay)
     if a.train:
@@ -113,7 +115,7 @@ def make_source(a):
     out = None
     if not a.no_save:
         out = Path(a.out) if a.out else ROOT / "runs" / time.strftime("viewer_%Y%m%d_%H%M%S")
-    return LiveSource(args, out=out)
+    return LiveSource(args, out=out) if (a.once or a.screenshot) else LoopSource(args, out=out)
 
 
 def _stop(proc):

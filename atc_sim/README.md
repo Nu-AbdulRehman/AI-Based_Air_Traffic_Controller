@@ -27,6 +27,8 @@ python -m atc.viewer --replay runs/demo_rb               # replay any finished r
 python -m atc.viewer --godot                             # same run in the realistic Godot renderer (real ATL, real weather; add --replay RUN)
 python -m atc.viewer --help                              # all options (speed, window size, --out, --no-save)
 ```
+Live runs never stop on their own: each finished episode is saved (`runs/viewer_<time>/ep001`, `ep002`, ...) and
+the next starts (random traffic: next seed; a scenario: again). Add `--once` for a single episode.
 Camera source: `"cv_source"` in `config/default.json` is `godot_cnn_live` (default: Godot renders the runway camera
 views every 5 s and the CNN in `models/godot_cnn/` classifies them; opens a small Godot window), `godot_cnn` (the same
 CNN's saved test answers, fast), `noisy` (simulated camera), `patch_pool` or `assume_clear`. Override for one command

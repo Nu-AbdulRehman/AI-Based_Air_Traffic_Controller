@@ -233,3 +233,18 @@ def test_closing_the_window_saves_the_whole_run(tmp_path):
     ref, _ = run_episode(AtcEnv(CFG, stage=3), make("rule_based", CFG), seed=950001, scenario=sc)
     assert {k: m[k] for k in KEYS} == {k: ref[k] for k in KEYS}     # the full episode, not the part watched
     assert (out / "trajectories.parquet").exists() and (out / "config.json").exists()
+
+
+def test_loop_source_starts_the_next_episode(tmp_path):
+    """Live runs never end: a finished episode is saved to out/ep001 and the next one starts on the next seed."""
+    from atc.viewer.source import LoopSource
+    src = LoopSource(dict(policy="rule_based", mode="random", seed=950001, n=3), out=tmp_path)
+    while not src.data.finished:
+        src.advance_to(src.engine.t + 600)
+    first = src.data
+    src.next_episode()
+    assert (tmp_path / "ep001" / "metrics.json").exists()
+    assert src.args["seed"] == 950002 and src.data is not first and not src.data.finished
+    assert "episode 2" in src.data.title and src.engine.t < first.t_end
+    src.close()
+    assert (tmp_path / "ep002" / "metrics.json").exists()

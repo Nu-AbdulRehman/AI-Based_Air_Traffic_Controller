@@ -117,6 +117,11 @@ CNN/data/sim/
   delay, taxi-out, ASOS weather), which `train_regression.py` now writes into `data/arrivals_dec.parquet`. Same numbers
   as the saved columns (difference < 0.001 s). Scenario files s01-s19 keep their hand-set ETAs.
 - PPO was not retrained (trained with `noisy`). Tests and long evaluations: `ATC_CV_SOURCE=noisy` or `godot_cnn`.
+- GPU: the `atc_sim` venv now has CUDA PyTorch (`torch==2.15.0+cu132`, `requirements.txt`). The CNN takes 19 ms
+  per frame on the RTX 3050 instead of 315 ms on one CPU thread; a whole camera frame (render + CNN) takes 100 ms, so
+  the live camera keeps up to about 50x. Godot rendering (81 ms) is now the slow part.
+- Live runs loop (`LoopSource`, `atc/viewer/source.py`): next seed or same scenario, one run folder per episode;
+  `--once` for a single episode. The camera window restarts itself if it is closed.
 
 ## 7. Risks
 - **Free assets vary in quality and licence.** Each asset's source and licence goes into `CREDITS.md` before it is used. CC-BY needs attribution; no "editorial only" or non-commercial assets.

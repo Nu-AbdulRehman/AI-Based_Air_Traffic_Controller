@@ -242,6 +242,33 @@ class LiveSource:
             self._finish()
 
 
+class LoopSource:
+    """A live run that never ends: when an episode is over it is saved (out/ep001, ep002, ...) and the next one starts.
+    Random traffic moves to the next seed; a hand-written scenario plays again. Everything else goes to the episode."""
+    live = True
+
+    def __init__(self, args, out=None):
+        self.args, self.out, self.episode_no, self.inner = dict(args), out, 0, None
+        self.next_episode()
+
+    def next_episode(self):
+        if self.inner is not None:
+            self.inner.close()
+            if self.args.get("mode") != "scenario" and self.args.get("seed") is not None:
+                self.args["seed"] += 1
+        self.episode_no += 1
+        out = Path(self.out) / f"ep{self.episode_no:03d}" if self.out else None
+        self.inner = LiveSource(self.args, getattr(self.inner, "cfg", None), out=out)
+        self.inner.data.title += f" · episode {self.episode_no}"
+        self.data = self.inner.data
+
+    def __getattr__(self, name):          # engine, advance_to, inject_*, airborne_ids, scenario ...
+        return getattr(self.__dict__["inner"], name)
+
+    def close(self):
+        self.inner.close()
+
+
 # ------------------------------------------------------------------------------------ watch training
 class TrainingSource:
     """Watches PPO learn: training runs in another process (python -m atc.rl.train --live DIR) and publishes a

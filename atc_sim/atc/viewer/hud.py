@@ -50,7 +50,7 @@ class Hud:
         self._style()
         self.hits = []                 # label rectangles for click picking: (x0, y0, x1, y1, fid)
         self.blk_seg, self.blk_cls, self.blk_min = 1, 0, 5.0
-        self.show_intervene = not getattr(app.src, "next_episode", None)   # collapsed when watching training
+        self.show_intervene = not app.training   # collapsed when watching training
         self._intervene_bottom = 0.0
 
     def _font(self, name, size):

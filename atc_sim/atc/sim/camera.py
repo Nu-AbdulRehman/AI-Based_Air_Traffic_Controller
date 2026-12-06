@@ -155,7 +155,14 @@ class LiveCNNCV:
                 self.n += 1
                 self.keys[seg] = f"{cls}:{seg}:{self.seed}:{self.n}"
             segs.append((self.keys.get(seg, ""), cls))
-        preds = self.cam.classify(self.cam.render(self.clock(t), segs, self.seed * 100003 + int(t)))
+        req = (self.clock(t), segs, self.seed * 100003 + int(t))
+        try:
+            preds = self.cam.classify(self.cam.render(*req))
+        except OSError:                          # camera window closed or crashed: start a new one, try once more
+            from .. import godot_camera
+            self.cam.close()
+            self.cam = godot_camera.get()
+            preds = self.cam.classify(self.cam.render(*req))
         return [(PatchPoolCV.CLASS_MAP[c], conf) for c, conf in preds]
 
 
