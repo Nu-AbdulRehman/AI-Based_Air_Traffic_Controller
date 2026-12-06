@@ -120,6 +120,8 @@ CNN/data/sim/
 - GPU: the `atc_sim` venv now has CUDA PyTorch (`torch==2.15.0+cu132`, `requirements.txt`). The CNN takes 19 ms
   per frame on the RTX 3050 instead of 315 ms on one CPU thread; a whole camera frame (render + CNN) takes 100 ms, so
   the live camera keeps up to about 50x. Godot rendering (81 ms) is now the slow part.
+- PPO with the live camera on the 19 scenarios: 16 / 19, the same as `noisy` and `godot_cnn` (fails s07b, s10, s16
+  as before; all obstruction scenarios pass). 22-54 s per scenario, 13 min in all.
 - Live runs loop (`LoopSource`, `atc/viewer/source.py`): next seed or same scenario, one run folder per episode;
   `--once` for a single episode. The camera window restarts itself if it is closed.
 

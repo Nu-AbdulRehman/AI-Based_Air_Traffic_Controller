@@ -74,7 +74,8 @@ For long jobs, use saved CNN answers instead of the live camera:
 - The CV dev's model before fine-tuning scored 30.2 % on Godot images.
 
 **PPO on the 19 hand-written scenarios:** 16 / 19 pass with `godot_cnn`, the same as with `noisy`. Both fail s07b, s10
-and s16, which were failing before. Details are in `atc_sim/runs/phase6_scenarios.json`.
+and s16, which were failing before. With the **live** Godot camera and the GPU CNN it is also 16 / 19, with the
+same 3 failures. All 19 took about 13 minutes (22-54 s each). Details are in `atc_sim/runs/phase6_scenarios.json`.
 
 **Live mode timing (RTX 3050 laptop):** about 9 s to start the camera window once. Then per camera frame: render 81 ms
 and CNN 19 ms on the GPU (315 ms on one CPU thread). That keeps up with about 50x real time. Scenario s03 with PPO: the
