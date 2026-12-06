@@ -8,7 +8,6 @@ import bisect
 import json
 import math
 
-from . import meshes as M
 
 # ------------------------------------------------------------------ display constants (one source of truth)
 VIEW = dict(
@@ -25,9 +24,9 @@ VIEW = dict(
     TRAIL_S=150.0,
     FAF_NM=9.43, FAF_FT=3000,
 )
-RUNWAY_LEN = M.RUNWAY_LEN
-SEG_NAMES = M.SEG_NAMES
-FT_PER_NM = M.FT_PER_NM
+RUNWAY_LEN = 2.2      # NM, drawn from the threshold (x = 0) down the runway (+x)
+SEG_NAMES = ["threshold", "touchdown", "mid", "far_end"]
+FT_PER_NM = 6076.12
 
 END_TYPES = ("TOUCHDOWN", "DIVERT", "FUEL_EXHAUSTED", "FIRE_LOSS", "COLLISION", "OBSTRUCTION_LANDING")
 CRASH_TYPES = END_TYPES[2:]
