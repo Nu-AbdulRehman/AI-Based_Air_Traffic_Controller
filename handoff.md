@@ -35,8 +35,9 @@ true runway state --> Godot renders 4 camera zones --> CNN (GPU) --> tracker ---
 | `ea4ad852` | Panda3D desktop simulator removed: Godot is the only 3D simulator (CLI and Streamlit) |
 | `bb466f7c` | Streamlit Run: one episode, buttons disabled while running; replay is a Godot-rendered video (temporary); Godot replay window closes at the end |
 | `af23389a` | Module demos: Model Stats / Live Demo toggle; CV sheets; Live Demo streams the live camera, regression and RL curves |
-| 97a315ba | Godot view 2 = whole runway from high; ground sequences (taxi to gate or 27R take-off, vehicles drive in and out, debris dropped); cloud deck hidden above its base; always-on lights (aircraft nav, vehicle beacons, tower, guard, threshold / approach), the rest at night or in bad weather |
-| (next) | Godot HUD (help ?, ATC log with flight tags and minimize, Vehicle / Debris / Create / Update buttons with cooldowns, follow view); Streamlit Close 3D simulator button; chase camera lets go after the landing roll; live simulation in a worker thread so Godot gets steady 30 fps frames |
+| `97a315ba` | Godot view 2 = whole runway from high; ground sequences (taxi to gate or 27R take-off, vehicles drive in and out, debris dropped); cloud deck hidden above its base; always-on lights (aircraft nav, vehicle beacons, tower, guard, threshold / approach), the rest at night or in bad weather |
+| `33b6a654` | Godot HUD (help ?, ATC log with flight tags and minimize, Vehicle / Debris / Create / Update buttons with cooldowns, follow view); Streamlit Close 3D simulator button; chase camera lets go after the landing roll; live simulation in a worker thread so Godot gets steady 30 fps frames |
+| `2727b8d4` | HUD: event buttons panel at the bottom right, same 12 px gap from the bottom edge as the ATC log |
 
 Also pushed to `origin/dev-Abdul` (`ee948fe4`): `CNN/model.py` takes `pool="avg"` (default) or `pool="max"`. The
 fine-tuned `best.pt` needs `pool="max"`. Max pooling has no weights, so loading it with the wrong pooling gives no error,

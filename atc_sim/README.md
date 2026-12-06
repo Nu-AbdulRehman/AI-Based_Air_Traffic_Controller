@@ -37,14 +37,19 @@ CNN's saved test answers, fast), `noisy` (simulated camera), `patch_pool` or `as
 with `ATC_CV_SOURCE`, e.g. `ATC_CV_SOURCE=godot_cnn python -m atc.rl.evaluate` (the tests use `noisy`).
 ETA predictions: generated traffic runs the regression model (`models/regression/`) on each flight's inputs when the
 scenario is built (`data/arrivals_dec.parquet` carries the inputs; rebuild it with `python scripts/train_regression.py --no-train`).
-- **Controls (Godot window):** F = chase the next aircraft, 1-4 = views (2 = the whole of 27L from high beyond its far
-  end), WASD / QE = move (Shift = fast), right-drag = look.
+- **Controls (Godot window):** F = chase the next aircraft still flying or on its landing roll (F on the last one =
+  free camera; the camera lets go once a plane turns off the runway and moves on to the next one), H = help panel,
+  Esc = close a HUD form, 1-4 = views (2 = the whole of 27L from high beyond its far end), WASD / QE = move
+  (Shift = fast), right-drag = look.
 - **On-screen panels (Godot window, `atc_godot/scripts/hud.gd`):** `?` top left (hover, or press H) shows the run
-  information and the keys. Bottom left: the log of ATC instructions, each with a tag in the flight's tail colour.
-  Right (live runs): **Vehicle** (a vehicle crosses the runway), **Debris**, **Create** (add an arrival: weight class,
+  information and the keys. Bottom left: the log of ATC instructions, each with a tag in the flight's tail colour
+  (scrollable, 3-4 lines; the -/+ button top right of the box shrinks it to the newest line). Bottom right (live runs): **Vehicle** (a vehicle crosses the runway), **Debris**, **Create** (add an arrival: weight class,
   entry bearing, fuel, emergency) and **Update** (set an airborne flight's fuel or give it an emergency). A button
   is disabled while its last event is still going on. When chasing an aircraft (F) the log shows only that flight's
   instructions and events, and its tag is top right. Every button press is an intervention: the run is marked modified.
+- **Smooth live view:** a live run simulates in a worker thread (`LiveSource.advance_to(t, wait=False)`), so a slow
+  decision step (PPO, the live CNN camera, about 0.4 s) never holds up the 30 frames a second sent to Godot. Tests and
+  Streamlit's Run button still step in the calling thread.
 - **Ground movements (`atc/ground.py`):** nothing pops in or out. Landed aircraft roll out, exit and taxi on the real
   ATL taxiways to a gate (70 %) or to 27R, where they take off and climb away. A vehicle or aircraft blocking the runway
   drives in from the airfield, arrives as the block starts and drives back when it ends. Debris is dropped by a
@@ -63,7 +68,8 @@ scenario is built (`data/arrivals_dec.parquet` carries the inputs; rebuild it wi
 - **From the dashboard:** Simulation tab → set up the run → "Run" simulates one episode and shows it as a video
   rendered in Godot (60×; a Godot window opens and closes by itself while it renders, about a minute). The video is
   temporary: only the latest one is kept, in the browser session's memory, and nothing is written to the run folder. "Open in 3D simulator (Godot)" starts the endless live run with that setup; "Show this run below"
-  loads the latest saved episode (and renders its video). "Open this replay in the 3D simulator (Godot)" plays a run
+  loads the latest saved episode (and renders its video). "Close 3D simulator" closes the Godot windows (it creates the
+  stop file named in `ATC_VIEWER_STOP`); like closing the window, the current episode still finishes headless and is saved. "Open this replay in the 3D simulator (Godot)" plays a run
   in the Godot window, which closes at the end. The windows open on the computer that runs Streamlit.
   The video needs ffmpeg from `imageio-ffmpeg` (`requirements.txt`).
 - **Module demos tab:** a toggle at the top switches between "Model Stats" and "Live Demo".
