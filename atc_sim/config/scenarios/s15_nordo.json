@@ -1,0 +1,88 @@
+{
+ "name": "s15_nordo",
+ "seed": 1,
+ "camera_seed": 7,
+ "reduced_ops_permitted": false,
+ "altn_open": true,
+ "flights": [
+  {
+   "flight_id": "S15-1",
+   "weight_class": "M",
+   "actual_arrival_s": 900,
+   "entry_bearing_deg": 0,
+   "eta_s": 900,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S15-2",
+   "weight_class": "M",
+   "actual_arrival_s": 1060,
+   "entry_bearing_deg": 35,
+   "eta_s": 1060,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S15-3",
+   "weight_class": "M",
+   "actual_arrival_s": 1220,
+   "entry_bearing_deg": -50,
+   "eta_s": 1220,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S15-4",
+   "weight_class": "M",
+   "actual_arrival_s": 1380,
+   "entry_bearing_deg": 70,
+   "eta_s": 1380,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S15-5",
+   "weight_class": "M",
+   "actual_arrival_s": 1540,
+   "entry_bearing_deg": -20,
+   "eta_s": 1540,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S15-6",
+   "weight_class": "M",
+   "actual_arrival_s": 1700,
+   "entry_bearing_deg": 55,
+   "eta_s": 1700,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S15-7",
+   "weight_class": "M",
+   "actual_arrival_s": 1860,
+   "entry_bearing_deg": -75,
+   "eta_s": 1860,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S15-8",
+   "weight_class": "M",
+   "actual_arrival_s": 2020,
+   "entry_bearing_deg": 15,
+   "eta_s": 2020,
+   "fuel_state": "normal"
+  }
+ ],
+ "complications": [
+  {
+   "type": "nordo",
+   "flight_id": "S15-4",
+   "at": {
+    "entry": true
+   }
+  }
+ ],
+ "closures": [],
+ "forced": {
+  "slow_vacate": [],
+  "pilot_go_around": []
+ },
+ "info": {}
+}

@@ -1,0 +1,25 @@
+{
+ "source": "best on validation",
+ "config_hash": "3e696e3189a7",
+ "seed": 1,
+ "total_seconds": 6106.010473012924,
+ "versions": {
+  "stable-baselines3": "2.9.2",
+  "sb3-contrib": "2.9.2",
+  "gymnasium": "1.4.0",
+  "torch": "2.15.0",
+  "numpy": "2.5.5"
+ },
+ "stages": [
+  0,
+  1,
+  2,
+  3
+ ],
+ "budgets": [
+  300000,
+  300000,
+  600000,
+  800000
+ ]
+}

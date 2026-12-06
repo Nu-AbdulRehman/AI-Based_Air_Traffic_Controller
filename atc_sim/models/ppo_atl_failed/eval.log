@@ -1,0 +1,9 @@
+skip ppo_no_mask: no model in C:\Users\mabdu\Software\GitHub-Repos\AI-Based_Air_Traffic_Controller\atc_sim\models\ppo_nomask
+ppo                flights 5043  crashes/100 4.03  incidents/100 6.52  delay 5.7 min  return -4.58  (92s)
+rule_based         flights 5043  crashes/100 0.20  incidents/100 1.03  delay 8.0 min  return 0.14  (16s)
+hold_everyone      flights 5043  crashes/100 0.59  incidents/100 2.10  delay 8.1 min  return -2.12  (16s)
+random             flights 5043  crashes/100 9.58  incidents/100 12.61  delay 4.1 min  return -11.59  (12s)
+fixed_path         flights 5043  crashes/100 77.14  incidents/100 53.94  delay 0.7 min  return -64.37  (13s)
+ppo_no_camera      flights 5043  crashes/100 19.95  incidents/100 6.23  delay 4.5 min  return -12.48  (80s)
+ppo_no_predictor   flights 5043  crashes/100 3.73  incidents/100 9.91  delay 6.1 min  return -4.95  (86s)
+DEMO CONTROLLER: rule_based

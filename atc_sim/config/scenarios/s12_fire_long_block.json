@@ -1,0 +1,83 @@
+{
+ "name": "s12_fire_long_block",
+ "seed": 1,
+ "camera_seed": 7,
+ "reduced_ops_permitted": false,
+ "altn_open": true,
+ "flights": [
+  {
+   "flight_id": "S12-1",
+   "weight_class": "M",
+   "actual_arrival_s": 900,
+   "entry_bearing_deg": 0,
+   "eta_s": 900,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S12-2",
+   "weight_class": "M",
+   "actual_arrival_s": 1100,
+   "entry_bearing_deg": 35,
+   "eta_s": 1100,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S12-3",
+   "weight_class": "M",
+   "actual_arrival_s": 1300,
+   "entry_bearing_deg": -50,
+   "eta_s": 1300,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S12-4",
+   "weight_class": "M",
+   "actual_arrival_s": 1500,
+   "entry_bearing_deg": 70,
+   "eta_s": 1500,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S12-5",
+   "weight_class": "M",
+   "actual_arrival_s": 1700,
+   "entry_bearing_deg": -20,
+   "eta_s": 1700,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S12-6",
+   "weight_class": "M",
+   "actual_arrival_s": 1900,
+   "entry_bearing_deg": 55,
+   "eta_s": 1900,
+   "fuel_state": "normal"
+  }
+ ],
+ "complications": [
+  {
+   "type": "fire",
+   "flight_id": "S12-3",
+   "at": {
+    "flight_id": "S12-3",
+    "nm": 30
+   }
+  }
+ ],
+ "closures": [
+  {
+   "kind": "block",
+   "class": "debris",
+   "segment": "touchdown",
+   "at": {
+    "t_s": 781
+   },
+   "duration_s": 1200
+  }
+ ],
+ "forced": {
+  "slow_vacate": [],
+  "pilot_go_around": []
+ },
+ "info": {}
+}

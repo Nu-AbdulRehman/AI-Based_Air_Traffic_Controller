@@ -1,0 +1,229 @@
+{
+ "cv_dev_model_before_finetune_test": {
+  "acc": 0.3022203947368421,
+  "not_clear_recall": 0.8982558139534884,
+  "not_clear_precision": 0.736415633937083,
+  "recall": {
+   "clear": 0.22331460674157302,
+   "aircraft": 0.6329365079365079,
+   "vehicle": 0.4801587301587302,
+   "debris": 0.021067415730337078
+  },
+  "acc_by_time_of_day": {
+   "day": 0.3416666666666667,
+   "dusk": 0.2994791666666667,
+   "night": 0.2645631067961165
+  },
+  "acc_by_weather": {
+   "clear": 0.3151041666666667,
+   "fog": 0.28519417475728154,
+   "rain": 0.30714285714285716
+  },
+  "confusion": {
+   "aircraft": {
+    "aircraft": 319,
+    "clear": 522,
+    "debris": 499,
+    "vehicle": 243
+   },
+   "clear": {
+    "aircraft": 22,
+    "clear": 159,
+    "debris": 142,
+    "vehicle": 11
+   },
+   "debris": {
+    "aircraft": 15,
+    "clear": 13,
+    "debris": 15,
+    "vehicle": 8
+   },
+   "vehicle": {
+    "aircraft": 148,
+    "clear": 18,
+    "debris": 56,
+    "vehicle": 242
+   }
+  }
+ },
+ "godot_cnn_test": {
+  "acc": 0.9403782894736842,
+  "not_clear_recall": 0.9273255813953488,
+  "not_clear_precision": 0.996875,
+  "recall": {
+   "clear": 0.9929775280898876,
+   "aircraft": 0.9781746031746031,
+   "vehicle": 0.9067460317460317,
+   "debris": 0.8848314606741573
+  },
+  "acc_by_time_of_day": {
+   "day": 0.9392857142857143,
+   "dusk": 0.9466145833333334,
+   "night": 0.9356796116504854
+  },
+  "acc_by_weather": {
+   "clear": 0.9505208333333334,
+   "fog": 0.9162621359223301,
+   "rain": 0.9547619047619048
+  },
+  "confusion": {
+   "aircraft": {
+    "aircraft": 493,
+    "clear": 0,
+    "debris": 0,
+    "vehicle": 4
+   },
+   "clear": {
+    "aircraft": 7,
+    "clear": 707,
+    "debris": 82,
+    "vehicle": 36
+   },
+   "debris": {
+    "aircraft": 3,
+    "clear": 5,
+    "debris": 630,
+    "vehicle": 7
+   },
+   "vehicle": {
+    "aircraft": 1,
+    "clear": 0,
+    "debris": 0,
+    "vehicle": 457
+   }
+  }
+ },
+ "godot_cnn_val_acc": 0.9364618062973022,
+ "train_log": [
+  {
+   "epoch": 1,
+   "train_loss": 12.182035079834954,
+   "val_acc": 0.5145348906517029
+  },
+  {
+   "epoch": 2,
+   "train_loss": 2.31767350094659,
+   "val_acc": 0.685215950012207
+  },
+  {
+   "epoch": 3,
+   "train_loss": 1.281922610033126,
+   "val_acc": 0.7292358875274658
+  },
+  {
+   "epoch": 4,
+   "train_loss": 0.9665212406052484,
+   "val_acc": 0.7790697813034058
+  },
+  {
+   "epoch": 5,
+   "train_loss": 0.8214499191632346,
+   "val_acc": 0.7969269156455994
+  },
+  {
+   "epoch": 6,
+   "train_loss": 0.7334753831227621,
+   "val_acc": 0.8210132718086243
+  },
+  {
+   "epoch": 7,
+   "train_loss": 0.6721343377279857,
+   "val_acc": 0.8384551405906677
+  },
+  {
+   "epoch": 8,
+   "train_loss": 0.6225071493595365,
+   "val_acc": 0.8592192530632019
+  },
+  {
+   "epoch": 9,
+   "train_loss": 0.5966052713848295,
+   "val_acc": 0.8671096563339233
+  },
+  {
+   "epoch": 10,
+   "train_loss": 0.5662846275738307,
+   "val_acc": 0.8874584436416626
+  },
+  {
+   "epoch": 11,
+   "train_loss": 0.5383051045357234,
+   "val_acc": 0.8837209343910217
+  },
+  {
+   "epoch": 12,
+   "train_loss": 0.5251949252590301,
+   "val_acc": 0.9032391905784607
+  },
+  {
+   "epoch": 13,
+   "train_loss": 0.5107013736452375,
+   "val_acc": 0.904900312423706
+  },
+  {
+   "epoch": 14,
+   "train_loss": 0.5007611355138204,
+   "val_acc": 0.9156976938247681
+  },
+  {
+   "epoch": 15,
+   "train_loss": 0.48162527822312856,
+   "val_acc": 0.9215116500854492
+  },
+  {
+   "epoch": 16,
+   "train_loss": 0.4757774859193772,
+   "val_acc": 0.9248338937759399
+  },
+  {
+   "epoch": 17,
+   "train_loss": 0.47132300431766205,
+   "val_acc": 0.9161129593849182
+  },
+  {
+   "epoch": 18,
+   "train_loss": 0.4582783776616293,
+   "val_acc": 0.9210963249206543
+  },
+  {
+   "epoch": 19,
+   "train_loss": 0.45022768908076816,
+   "val_acc": 0.9215116500854492
+  },
+  {
+   "epoch": 20,
+   "train_loss": 0.4521767276620108,
+   "val_acc": 0.9331395626068115
+  },
+  {
+   "epoch": 21,
+   "train_loss": 0.4386199563268631,
+   "val_acc": 0.934385359287262
+  },
+  {
+   "epoch": 22,
+   "train_loss": 0.442183626454974,
+   "val_acc": 0.9364618062973022
+  },
+  {
+   "epoch": 23,
+   "train_loss": 0.4325005953274076,
+   "val_acc": 0.9348006844520569
+  },
+  {
+   "epoch": 24,
+   "train_loss": 0.441617335686608,
+   "val_acc": 0.934385359287262
+  },
+  {
+   "epoch": 25,
+   "train_loss": 0.4378676400298164,
+   "val_acc": 0.9348006844520569
+  }
+ ],
+ "n": {
+  "train": 20160,
+  "val": 2408,
+  "test": 2432
+ }
+}
