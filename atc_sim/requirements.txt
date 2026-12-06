@@ -59,6 +59,3 @@ watchdog==7.1.1
 websockets==17.4
 xgboost==3.4.1
 Werkzeug==3.1.9
-# desktop 3D viewer (atc/viewer, 14_build_desktop_sim.md)
-imgui-bundle==1.92.700
-pyperclip==1.11.0

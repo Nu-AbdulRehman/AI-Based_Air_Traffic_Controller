@@ -12,7 +12,6 @@ pytest tests/                                          # unit tests + the 17 sce
 python -m atc.rl.train --stage 0 --steps 100000        # debug training run
 python -m atc.rl.train --all-stages --install          # full curriculum (3.5 M steps), copies the model to models/ppo/
 python -m atc.rl.evaluate                              # 500 test seeds, every controller -> models/ppo/eval_report.json
-python -m atc.batch --runs 100 --policy rule_based     # batch table for the app
 streamlit run app/streamlit_app.py                     # the app (dashboard)
 python -m atc.viewer                                   # 3D simulator (Godot), live run (see below)
 ```
