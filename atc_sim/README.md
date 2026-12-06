@@ -27,8 +27,12 @@ python -m atc.viewer --replay runs/demo_rb               # replay any finished r
 python -m atc.viewer --godot                             # same run in the realistic Godot renderer (real ATL, real weather; add --replay RUN)
 python -m atc.viewer --help                              # all options (speed, window size, --out, --no-save)
 ```
-Camera source: `"cv_source"` in `config/default.json` is `noisy` (simulated camera), `patch_pool`, `assume_clear`, or
-`godot_cnn` (the runway CNN trained on Godot camera patches, `models/godot_cnn/`; see `Docs/biuld_plan/15_build_godot_sim.md`).
+Camera source: `"cv_source"` in `config/default.json` is `godot_cnn_live` (default: Godot renders the runway camera
+views every 5 s and the CNN in `models/godot_cnn/` classifies them; opens a small Godot window), `godot_cnn` (the same
+CNN's saved test answers, fast), `noisy` (simulated camera), `patch_pool` or `assume_clear`. Override for one command
+with `ATC_CV_SOURCE`, e.g. `ATC_CV_SOURCE=godot_cnn python -m atc.rl.evaluate` (the tests use `noisy`).
+ETA predictions: generated traffic runs the regression model (`models/regression/`) on each flight's inputs when the
+scenario is built (`data/arrivals_dec.parquet` carries the inputs; rebuild it with `python scripts/train_regression.py --no-train`).
 - **Controls:** space = play / pause, keys 1-5 or the buttons = 5 / 10 / 30 / 60 / 120×, click a plane / label / traffic row
   to select it, Esc clears, left / right = 30 s (replay only).
 - **Intervene (live runs):** block a runway segment, set the camera to "unknown", or give the selected plane an

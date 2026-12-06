@@ -31,3 +31,39 @@ def test_godot_cnn_source_matches_conditions():
     out = cv.frame(100.0, truth)
     assert len(out) == 4 and all(c in ("clear", "debris", "ground_vehicle", "aircraft") and 0 < p <= 1 for c, p in out)
     assert cv.frame(100.0, truth, bad=True) is None
+
+
+def test_live_camera_keeps_one_object_per_incident(monkeypatch):
+    """godot_cnn_live without Godot: same obstruction -> same key every frame, new one -> new key; wreck is drawn as an
+    aircraft; the CNN's 'vehicle' comes back as the tracker's 'ground_vehicle'; live regression matches the stored ETAs."""
+    from atc import godot_camera
+    from atc.sim.camera import LiveCNNCV
+    sent = []
+    cam = SimpleNamespace(render=lambda clock, segs, seed: sent.append((clock, segs)) or "img",
+                          classify=lambda img: [("clear", 0.9), ("vehicle", 0.8), ("debris", 0.7), ("aircraft", 0.6)])
+    monkeypatch.setattr(godot_camera, "get", lambda: cam)
+    cv = LiveCNNCV({}, 5, SimpleNamespace(info={"day": 20, "start_h": 23.5}))
+    truth = {"threshold": "clear", "touchdown": "debris", "mid": "ground_vehicle", "far_end": "wreck"}
+    out = cv.frame(0, truth)
+    cv.frame(5, truth)
+    cv.frame(3600, dict(truth, touchdown="clear"))
+    cv.frame(3605, truth)
+    assert out == [("clear", 0.9), ("ground_vehicle", 0.8), ("debris", 0.7), ("aircraft", 0.6)]
+    assert cv.frame(10, truth, bad=True) is None
+    (c0, a), (_, b), (c2, c), (_, d) = sent
+    assert c0 == "2024-12-20 23:30" and c2 == "2024-12-21 00:30"
+    assert a == b and a[0] == ("", "clear") and a[3][1] == "aircraft" and a[2][1] == "vehicle"
+    assert c[1] == ("", "clear") and d[1][0] not in ("", a[1][0]) and d[2] == a[2]
+
+
+def test_live_regression_matches_saved_predictions():
+    from atc import config as config_mod
+    from atc.sim import scenario as S
+    fl, info = S.build_traffic(config_mod.load(), 123, dict(extra_low=False, csv_low=True))
+    d, _ = S.TrafficDB.get().window(info["airport"], info["day"], 0, 1)
+    assert d["feats"] is not None
+    row = {str(x): i for i, x in enumerate(d["fid"])}
+    origin = info["start_h"] * 3600
+    for f in fl:
+        i = row[f.flight_id.rstrip("b")]
+        assert abs(f.eta_s - (d["eta"][i] - origin)) < 0.01 and abs(f.eta_p90_s - (d["p90"][i] - origin)) < 0.01

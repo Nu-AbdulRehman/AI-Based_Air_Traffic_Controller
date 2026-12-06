@@ -1,6 +1,6 @@
 """Train the regression module (arrival-delay predictor) and rebuild data/arrivals_dec.parquet.
 
-Run from atc_sim/:  python scripts/train_regression.py
+Run from atc_sim/:  python scripts/train_regression.py   (--no-train: reuse models/regression/, rebuild the parquet only)
 Pipeline from the dev-Saliha notebook, restricted to the one airport in config (scenario.airports[0]):
   1. BTS On-Time 2024 (all 12 months) arrivals at the airport, cached in data/inputs/bts/
   2. ASOS weather at the airport (IEM), cached in data/inputs/
@@ -93,11 +93,8 @@ def scores(yt, p10, p50, p90):
                 R2=float(1 - (err ** 2).sum() / ((yt - yt.mean()) ** 2).sum()), p10_p90_coverage=float(((yt >= p10) & (yt <= p90)).mean()))
 
 
-def main():
-    airport = config_mod.load()["scenario"]["airports"][0]
-    df = load(airport)
-    train, val, test = df[df.month <= 10], df[df.month == 11], df[df.month == 12]
-    print(f"{airport}: train {len(train)}  val {len(val)}  test {len(test)}")
+def train_and_score(airport, train, val, test):
+    """Train, calibrate the band on November, score on December; saves models/regression/."""
     cats = {c: sorted(train[c].astype(str).unique()) for c in CATS}
     dm = lambda d: xgb.DMatrix(features(d, cats), label=d.y, enable_categorical=True)  # noqa: E731
     device = pick_device()
@@ -133,11 +130,22 @@ def main():
     (MODEL_DIR / "meta.json").write_text(json.dumps(meta, indent=1))
     print("Dec test:", json.dumps(meta["test_dec"]), "\nbaseline (arr delay = dep delay):", json.dumps(meta["test_dec_baseline_depdelay"]))
 
+
+def main():
+    airport = config_mod.load()["scenario"]["airports"][0]
+    df = load(airport)
+    train, val, test = df[df.month <= 10], df[df.month == 11], df[df.month == 12]
+    print(f"{airport}: train {len(train)}  val {len(val)}  test {len(test)}")
+    if "--no-train" not in sys.argv:               # --no-train: keep models/regression/, only rebuild the traffic table
+        train_and_score(airport, train, val, test)
+    p10, p50, p90 = Predictor().predict(test)
+
     out = pd.DataFrame(dict(flight_id=test.Reporting_Airline + test.Flight_Number_Reporting_Airline.astype(int).astype(str),
                             scheduled_arrival=test.sched_arr, wc_key=test.wc_key, predicted_delay=p50,
                             predicted_arrival=test.sched_arr + pd.to_timedelta(p50, unit="m"),
                             eta_p10=test.sched_arr + pd.to_timedelta(p10, unit="m"), eta_p90=test.sched_arr + pd.to_timedelta(p90, unit="m"),
-                            Dest=airport, actual_arrival=test.sched_arr + pd.to_timedelta(test.ArrDelay, unit="m"), truth_source="bts"))
+                            Dest=airport, actual_arrival=test.sched_arr + pd.to_timedelta(test.ArrDelay, unit="m"), truth_source="bts",
+                            **{c: test[c].to_numpy() for c in FEATS}))     # model inputs: the simulator runs the predictor live
     wc = pd.read_parquet(WCLASS_SRC, columns=["flight_id", "scheduled_arrival", "weight_class"]).drop_duplicates(["flight_id", "scheduled_arrival"])
     out = out.merge(wc.rename(columns={"scheduled_arrival": "wc_key"}), on=["flight_id", "wc_key"], how="left")
     print(f"weight class found for {out.weight_class.notna().mean():.1%} of flights (rest default to M)")
@@ -145,7 +153,7 @@ def main():
     out["priority"] = np.where(np.random.default_rng(0).random(len(out)) < 0.02, "low_fuel", "normal")   # as in the notebook
     out["flags"] = np.where(p90 - p10 > 15, "uncertain", "")
     keep = ["flight_id", "weight_class", "scheduled_arrival", "predicted_arrival", "predicted_delay",
-            "eta_p10", "eta_p90", "priority", "flags", "Dest", "actual_arrival", "truth_source"]
+            "eta_p10", "eta_p90", "priority", "flags", "Dest", "actual_arrival", "truth_source", *FEATS]
     out = out.drop_duplicates(["flight_id", "scheduled_arrival"]).sort_values("predicted_arrival")[keep]
     out.to_parquet(OUT, index=False)
     print(f"wrote {OUT}  ({len(out)} rows)")

@@ -74,13 +74,7 @@ func run() -> void:
 	f.seek_end()
 	if new_file:
 		f.store_line("path,label,split,source,id,segment,camera,time_of_day,local_time,weather,metar_time,metar_wx,sun_alt,object_model,group,reaimed")
-	world.cam.fov = 10.0
-	lamp = SpotLight3D.new()
-	lamp.light_color = Color(1.0, 0.97, 0.9)
-	lamp.spot_range = 150.0
-	lamp.spot_angle = 6.0
-	lamp.shadow_enabled = true
-	world.cam.add_child(lamp)
+	setup_cam()
 	var t0 := Time.get_ticks_msec()
 	for g in range(first_id, first_id + n_groups):
 		var rows := await make_group(g)
@@ -93,6 +87,84 @@ func run() -> void:
 	f.close()
 	print("dataset: done, %d groups -> %s" % [n_groups, out_dir])
 	get_tree().quit()
+
+
+func setup_cam() -> void:
+	world.cam.fov = 10.0
+	lamp = SpotLight3D.new()
+	lamp.light_color = Color(1.0, 0.97, 0.9)
+	lamp.spot_range = 150.0
+	lamp.spot_angle = 6.0
+	lamp.shadow_enabled = true
+	world.cam.add_child(lamp)
+
+
+func serve(port: int) -> void:
+	"""Live camera for the simulator (atc_sim/atc/godot_camera.py). Per request line
+	{"clock": "2024-12-15 13:15", "seed": 7, "segments": [{"key": "touchdown:3", "cls": "debris"}, ...]} it renders the
+	4 zone views exactly as the dataset does and sends back 4 x 256 x 256 x 3 bytes (RGB). An object stays in place while
+	its key is unchanged, so one obstruction looks the same frame after frame; only the camera shake changes."""
+	setup_cam()
+	var tcp := StreamPeerTCP.new()
+	tcp.connect_to_host("127.0.0.1", port)
+	var keys := ["", "", "", ""]
+	var objs := [null, null, null, null]
+	var hour_key := ""
+	var buf := ""
+	while true:
+		tcp.poll()
+		var st := tcp.get_status()
+		if st == StreamPeerTCP.STATUS_NONE or st == StreamPeerTCP.STATUS_ERROR:
+			get_tree().quit()                         # Python side closed
+			return
+		var n := tcp.get_available_bytes() if st == StreamPeerTCP.STATUS_CONNECTED else 0
+		if n > 0:
+			buf += tcp.get_utf8_string(n)
+		var end := buf.find(String.chr(10))
+		if end < 0:
+			await get_tree().process_frame
+			continue
+		var req: Dictionary = JSON.parse_string(buf.substr(0, end))
+		buf = buf.substr(end + 1)
+		var clock: String = req["clock"]
+		if clock.substr(0, 13) != hour_key:            # new hour: that hour's real METAR (also sets date and time)
+			hour_key = clock.substr(0, 13)
+			world.weather.set_metar(clock)
+		else:
+			var hm := clock.substr(11).split(":")
+			world.sky.set_time(float(hm[0]) + float(hm[1]) / 60.0)
+		lamp.light_energy = 60.0 * (1.0 - smoothstep(-10.0, -3.0, world.sky.sun_alt))
+		var changed := false
+		for s in 4:
+			var seg: Dictionary = req["segments"][s]
+			if seg["key"] == keys[s]:
+				continue
+			changed = true
+			keys[s] = seg["key"]
+			if objs[s] != null:
+				objs[s].queue_free()
+				placed.erase(objs[s])
+				objs[s] = null
+			if seg["cls"] != "clear":
+				rng.seed = hash(seg["key"])                # same key -> same object, model and spot
+				place(seg["cls"], zone_centre(s))
+				objs[s] = placed.back()
+		rng.seed = int(req["seed"])
+		for i in (3 if changed else 1):              # new objects, light and fog settle
+			await RenderingServer.frame_post_draw
+		var out := PackedByteArray()
+		for s in 4:
+			aim(s)
+			if objs[s] != null and not world.cam.is_position_in_frustum(objs[s].global_position):
+				world.cam.look_at(objs[s].global_position + Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(0.0, 0.4), rng.randf_range(-1.0, 1.0)))
+			await RenderingServer.frame_post_draw
+			await RenderingServer.frame_post_draw
+			var img := world.get_viewport().get_texture().get_image()
+			if img.get_size() != Vector2i(256, 256):
+				img.resize(256, 256, Image.INTERPOLATE_BILINEAR)
+			img.convert(Image.FORMAT_RGB8)
+			out.append_array(img.get_data())
+		tcp.put_data(out)
 
 
 func make_group(g: int) -> Array:

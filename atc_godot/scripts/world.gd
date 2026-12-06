@@ -127,6 +127,16 @@ func _ready() -> void:
 		add_child(ds)
 		ds.run()
 		return
+	if args.has("camera"):                     # live runway camera for the simulator (dataset.gd serve)
+		hud.visible = false
+		while not terrain.ready_done:
+			await get_tree().process_frame
+		var cs := Node.new()
+		cs.set_script(load("res://scripts/dataset.gd"))
+		cs.world = self
+		add_child(cs)
+		cs.serve(int(args["camera"]))
+		return
 	if args.has("shots"):
 		hud.visible = false
 		shots(args)

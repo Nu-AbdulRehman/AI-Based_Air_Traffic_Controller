@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 
 from ..contracts import Closure, Complication, FlightSpec, Scenario
+from ..regression import FEATS, Predictor
 from . import aircraft as A
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -74,7 +75,8 @@ class TrafficDB:
             self.days[(dest, int((day - t0).days) + 1)] = dict(
                 actual=sec("actual_arrival"), sched=sec("scheduled_arrival"), eta=sec("predicted_arrival"),
                 p10=sec("eta_p10"), p90=sec("eta_p90"), wclass=g["weight_class"].to_numpy(),
-                prio=g["priority"].to_numpy(), fid=g["flight_id"].to_numpy())
+                prio=g["priority"].to_numpy(), fid=g["flight_id"].to_numpy(),
+                feats=g.reindex(columns=FEATS) if FEATS[0] in g else None)
         self.airports = sorted({k[0] for k in self.days})
 
     @classmethod
@@ -90,6 +92,21 @@ class TrafficDB:
             return None, np.array([], dtype=int)
         idx = np.nonzero((d["actual"] >= start_s) & (d["actual"] < end_s))[0]
         return d, idx
+
+
+_predictor = None
+
+
+def live_eta(d, pick):
+    """{row: (eta, p10, p90) in day seconds} from the regression model (atc/regression.py), run on the picked flights'
+    inputs (BTS schedule, departure delay, weather). None when the traffic table has no model inputs."""
+    global _predictor
+    if d is None or d.get("feats") is None or not len(pick):
+        return None
+    if _predictor is None:
+        _predictor = Predictor(device="cpu")             # a dozen rows: the GPU start-up costs more than it saves
+    p10, p50, p90 = _predictor.predict(d["feats"].iloc[pick])
+    return {i: (d["sched"][i] + 60 * b, d["sched"][i] + 60 * a, d["sched"][i] + 60 * c) for i, a, b, c in zip(pick, p10, p50, p90)}
 
 
 def make_flight(d, i, origin_s, rng, cfg, low_fuel):
@@ -130,6 +147,7 @@ def build_traffic(cfg, seed, stage_cfg, airport=None, day=None, start_h=None, n=
         if len(idx) >= nn or (use_n >= sc_cfg["min_flights"]) or (fixed["start_h"] is not None and use_n >= 1):
             break
     pick = np.sort(rng.choice(idx, size=use_n, replace=False)) if use_n else idx
+    live = live_eta(d, pick)
     origin = sh * 3600.0
     low_extra = stage_cfg["extra_low"]
     flights, seen = [], set()
@@ -138,6 +156,8 @@ def build_traffic(cfg, seed, stage_cfg, airport=None, day=None, start_h=None, n=
         if low_extra and not lf and rng.random() < cfg["generator"]["low_fuel_extra_p"]:
             lf = True
         f = make_flight(d, i, origin, rng, cfg, lf)
+        if live is not None:                 # regression module run now, on this flight's inputs
+            f.eta_s, f.eta_p10_s, f.eta_p90_s = (float(v) - origin for v in live[i])
         if f.flight_id in seen:
             f.flight_id += "b"
         seen.add(f.flight_id)

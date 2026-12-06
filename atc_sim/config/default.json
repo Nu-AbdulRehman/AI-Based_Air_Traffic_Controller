@@ -214,7 +214,7 @@
     "scene_slots": 12
   },
   "cv": {
-    "cv_source": "noisy",
+    "cv_source": "godot_cnn_live",
     "miss_rate": 0.03,
     "false_alarm_rate": 0.01,
     "conf_correct": [

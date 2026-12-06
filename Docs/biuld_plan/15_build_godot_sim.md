@@ -1,6 +1,6 @@
 # Build Guide: Realistic ATL Simulator in Godot 4 + CV Dataset from Simulator Frames
 
-**Status: approved direction 5 Dec 2026. Phases 0, 1 and 2 done (5 Dec 2026), plus real terrain and forest; phases 3 (weather), 4 (Python link), 5 (dataset generator) and 6 (CNN trained on Godot data, CV source `godot_cnn`) done (6 Dec 2026).**
+**Status: approved direction 5 Dec 2026. Phases 0, 1 and 2 done (5 Dec 2026), plus real terrain and forest; phases 3 (weather), 4 (Python link), 5 (dataset generator) and 6 (CNN trained on Godot data, CV source `godot_cnn`) done, and both predictors run live in the simulator (6 Dec 2026).**
 **Related docs:** `14_build_desktop_sim.md` (current Panda3D viewer, replaced by this), `12_handoffs.md` (CV contract), `08_build_simulator.md` (engine and run folder).
 
 ## 1. Why
@@ -103,6 +103,20 @@ CNN/data/sim/
   the same object would miss it in many frames in a row.
 - Train: `CNN/venv/Scripts/python atc_sim/scripts/train_godot_cnn.py` (needs the CUDA PyTorch in `CNN/venv`). Use:
   `"cv_source": "godot_cnn"` in the config, or `python -m atc.rl.evaluate --only ppo_godot_cnn --out models/ppo_godot_eval`.
+
+**As built (live predictors, 6 Dec 2026):** the simulator now runs both models itself instead of reading saved answers.
+- Camera: `cv_source` `godot_cnn_live` is the default. One Godot window (256 x 256) starts on first use and stays for
+  the whole Python process (`atc_sim/atc/godot_camera.py`). Every camera frame (5 s) Python sends the local time and the
+  true class of each segment; Godot (`dataset.gd` `serve`) sets that hour's real METAR and the sun, places the objects
+  in the watch zones, renders the 4 views like the dataset, and sends the pixels back; `atc/cnn.py` classifies them.
+  An object keeps its model and spot while the incident lasts, so a miss can repeat frame after frame (the phase 6
+  limit is gone). The camera turns to an object that is outside its view (debris in the dataset; now all classes,
+  because a parked aircraft could end up off-frame). About 0.16 s per frame on the RTX 3050; s03 with PPO: 93 s,
+  block confirmed after 3 frames, 8 / 8 landed.
+- Regression: `build_traffic` runs `Predictor` (CPU) on the picked flights' model inputs (BTS schedule, departure
+  delay, taxi-out, ASOS weather), which `train_regression.py` now writes into `data/arrivals_dec.parquet`. Same numbers
+  as the saved columns (difference < 0.001 s). Scenario files s01-s19 keep their hand-set ETAs.
+- PPO was not retrained (trained with `noisy`). Tests and long evaluations: `ATC_CV_SOURCE=noisy` or `godot_cnn`.
 
 ## 7. Risks
 - **Free assets vary in quality and licence.** Each asset's source and licence goes into `CREDITS.md` before it is used. CC-BY needs attribution; no "editorial only" or non-commercial assets.

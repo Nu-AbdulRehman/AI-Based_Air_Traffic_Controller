@@ -3,7 +3,7 @@
 Runs in the CNN environment (it has CUDA PyTorch):
     CNN/venv/Scripts/python atc_sim/scripts/train_godot_cnn.py [--epochs 25]
 
-- Architecture: RunwayCNN, the CV dev's network (CNN/model.py on dev-Abdul), copied below so the weights interchange.
+- Architecture: RunwayCNN, the CV dev's network (CNN/model.py on dev-Abdul), in atc/cnn.py, so the weights interchange.
 - Start: the CV dev's weights trained on real photos (CNN/runs/custom_cnn/best.pt) when present, else from scratch.
 - Data: CNN/data/sim/labels.csv (train / val / test split by scene group, made by make_cv_dataset.py).
 - Writes atc_sim/models/godot_cnn/: best.pt, stats.json, metrics.json (accuracy by class, time of day, weather; the
@@ -11,6 +11,7 @@ Runs in the CNN environment (it has CUDA PyTorch):
 """
 import argparse
 import json
+import sys
 import time
 from pathlib import Path
 
@@ -21,31 +22,15 @@ import torch.nn as nn
 import torch.nn.functional as F
 from PIL import Image
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from atc.cnn import RunwayCNN  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "CNN" / "data" / "sim"
 OUT = ROOT / "atc_sim" / "models" / "godot_cnn"
 START = ROOT / "CNN" / "runs" / "custom_cnn" / "best.pt"
 CLASSES = ["clear", "aircraft", "vehicle", "debris"]     # CNN/data.py order (never reorder)
 SIZE = 256                                            # full patch size: small debris keeps its pixels
-
-
-def block(c_in, c_out):
-    return nn.Sequential(nn.Conv2d(c_in, c_out, 3, padding=1), nn.BatchNorm2d(c_out), nn.ReLU(inplace=True), nn.MaxPool2d(2))
-
-
-class RunwayCNN(nn.Module):
-    """Same layers and parameter names as CNN/model.py (dev-Abdul)."""
-
-    def __init__(self, num_classes=4, p_drop=0.3, pool="max"):
-        super().__init__()
-        self.features = nn.Sequential(block(3, 32), block(32, 64), block(64, 128), block(128, 256))
-        # max pooling (no weights, so the state dict is unchanged): a small object anywhere still fires; average pooling
-        # over the whole patch dilutes a 15 px piece of debris to almost nothing (debris recall 0.48 with "avg")
-        self.pool = nn.AdaptiveMaxPool2d(1) if pool == "max" else nn.AdaptiveAvgPool2d(1)
-        self.head = nn.Sequential(nn.Dropout(p_drop), nn.Linear(256, num_classes))
-
-    def forward(self, x):
-        return self.head(torch.flatten(self.pool(self.features(x)), 1))
 
 
 class Patches:

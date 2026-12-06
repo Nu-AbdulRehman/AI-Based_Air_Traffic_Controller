@@ -2,6 +2,7 @@
 import copy
 import hashlib
 import json
+import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,6 +19,8 @@ def load(path=None, overrides=None):
     for k in REQUIRED:
         if k not in cfg:
             raise KeyError(f"config is missing section '{k}'")
+    if os.environ.get("ATC_CV_SOURCE"):      # e.g. ATC_CV_SOURCE=godot_cnn: replayed CNN answers instead of the live Godot camera
+        cfg["cv"]["cv_source"] = os.environ["ATC_CV_SOURCE"]
     if overrides:
         cfg = merge(cfg, overrides)
     sim = cfg["sim"]

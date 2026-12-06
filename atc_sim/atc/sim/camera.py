@@ -122,6 +122,43 @@ class GodotCNNCV(PatchPoolCV):
         return out
 
 
+class LiveCNNCV:
+    """Live camera (cv_source "godot_cnn_live"): every frame Godot renders the 4 watch zones with the true runway
+    state at the run's local time and real weather, and the fine-tuned CNN classifies the images (atc/godot_camera.py).
+    An obstruction keeps its object and spot while it stays, so frames of one incident are alike, as on a real camera."""
+
+    TO_GODOT = {"clear": "clear", "debris": "debris", "ground_vehicle": "vehicle", "aircraft": "aircraft", "wreck": "aircraft"}
+
+    def __init__(self, cfg, camera_seed, scenario=None):
+        from .. import godot_camera
+        self.cam = godot_camera.get()
+        self.seed = camera_seed
+        info = getattr(scenario, "info", None) or {}
+        self.day = int(info.get("day") or 15)                      # same defaults as atc/godot_link.py clock_fn
+        self.origin = 60 * (float(info["start_h"]) if info.get("start_h") is not None else 12.0)
+        self.keys, self.n = {}, 0
+
+    def clock(self, t):
+        m = int(self.origin + t / 60.0)
+        d, m = self.day + m // 1440, m % 1440
+        return f"2024-12-{min(d, 31):02d} {m // 60:02d}:{m % 60:02d}"
+
+    def frame(self, t, truth, bad=False):
+        if bad:
+            return None
+        segs = []
+        for seg in SEGMENTS:
+            cls = self.TO_GODOT[truth[seg]]
+            if cls == "clear":
+                self.keys.pop(seg, None)
+            elif not self.keys.get(seg, "").startswith(cls + ":"):
+                self.n += 1
+                self.keys[seg] = f"{cls}:{seg}:{self.seed}:{self.n}"
+            segs.append((self.keys.get(seg, ""), cls))
+        preds = self.cam.classify(self.cam.render(self.clock(t), segs, self.seed * 100003 + int(t)))
+        return [(PatchPoolCV.CLASS_MAP[c], conf) for c, conf in preds]
+
+
 METAR = Path(__file__).resolve().parents[3] / "atc_godot" / "data" / "metar_atl_2024.json"
 
 
@@ -155,6 +192,8 @@ def make_cv(cfg, camera_seed, root=None, scenario=None):
     if src == "godot_cnn":
         root = Path(root) if root else Path(__file__).resolve().parents[2]
         return GodotCNNCV(cfg, camera_seed, root / "models" / "godot_cnn" / "test_predictions.csv", scenario)
+    if src == "godot_cnn_live":
+        return LiveCNNCV(cfg, camera_seed, scenario)
     if src == "patch_pool":
         root = Path(root) if root else Path(__file__).resolve().parents[2]
         return PatchPoolCV(cfg, camera_seed, root / "data" / "inputs" / "patch_predictions.csv")
