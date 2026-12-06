@@ -90,9 +90,10 @@ static func label(p: Node3D, text: String, pos: Vector3, rot_y: float, size_px: 
 	p.add_child(l)
 
 
-static func set_night(level: float) -> void:
+static func set_night(level: float, day_glow: float = 0.0) -> void:
+	"""Amber / red warning beacons: on day and night (day_glow > 0), brighter after dark."""
 	for m in beacon_mats:
-		m.emission_energy_multiplier = 0.3 + 6.0 * level
+		m.emission_energy_multiplier = 0.3 + 6.0 * maxf(level, day_glow * 1.5)
 
 
 # ------------------------------------------------------------------ ARFF crash tender (6x6, 12 m)

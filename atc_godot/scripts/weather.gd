@@ -12,6 +12,7 @@ var rain := 0.0                # 0 none .. 1 heavy
 var thunder := false
 var metars: Array = []
 var deck: MeshInstance3D
+var deck_on := false                          # the METAR has a cloud deck; world.gd hides it while the camera is above it
 var deck_mat: ShaderMaterial
 var drops: GPUParticles3D
 var drop_mat: StandardMaterial3D
@@ -116,7 +117,8 @@ func set_state(s: Dictionary) -> void:
 		cover = maxf(cover, 0.85)
 	deck_mat.set_shader_parameter("cover", cover)
 	deck.position = Vector3(-1400, clampf(float(s.get("base_m", 3000)), 120.0, 4000.0), 300)
-	deck.visible = cover > 0.01 and float(s.get("vis_m", 16000)) >= 1000.0   # in fog the sky is hidden
+	deck_on = cover > 0.01 and float(s.get("vis_m", 16000)) >= 1000.0   # in fog the sky is hidden
+	deck.visible = deck_on
 	var wdir := deg_to_rad(float(s.get("wind_dir", 0)))
 	var wspd := float(s.get("wind_kt", 0)) * 0.514
 	var to := Vector2(-sin(wdir), cos(wdir)) * wspd                # METAR wind is "from"; x east, z south

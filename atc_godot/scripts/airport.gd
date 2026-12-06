@@ -5,7 +5,11 @@ extends Node3D
 const LAYOUT := "res://data/atl_layout.json"
 const TEX := "res://assets/textures/"
 
-var lights_mat: ShaderMaterial              # all airfield light bulbs; brightness switched by set_night()
+var lights_mat: ShaderMaterial              # airfield bulbs that come on at night and in bad weather (set_night)
+var always_mat: ShaderMaterial              # bulbs that are on day and night: runway threshold / end bars, approach
+											# lights, runway guard lights at the holding points, the tower
+var always_on := true                       # false in the CV camera (dataset.gd): its lighting stays as the CNN was trained
+const DAY_GLOW := 0.5                        # brightness of always-on lights in daylight (night = 1)
 var flood_lights: Array[OmniLight3D] = []
 var facades: Array[ShaderMaterial] = []
 var runway_mats: Array[ShaderMaterial] = []
@@ -35,6 +39,8 @@ func _ready() -> void:
 	runways = data["runways"]
 	lights_mat = ShaderMaterial.new()
 	lights_mat.shader = load("res://shaders/lights.gdshader")
+	always_mat = ShaderMaterial.new()
+	always_mat.shader = lights_mat.shader
 	build_polys(data["aprons"], pbr("brushed_concrete", 6.0, Color(0.8, 0.84, 0.92)), 0.04)
 	build_taxiways(data["taxiways"])
 	for r in data["runways"]:
@@ -42,6 +48,7 @@ func _ready() -> void:
 	build_buildings(data["buildings"])
 	if data["tower"] != null:
 		build_tower(data["tower"])
+	build_guard_lights(data["holding"])
 	build_apron_floods(data["aprons"])
 
 
@@ -205,7 +212,7 @@ func build_runway(r: Dictionary) -> void:
 		while k <= W / 2:
 			bar.append(Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.45), end[0] + side * k + Vector3(0, 0.3, 0)))
 			k += 3.0
-		add_bulbs(bar, end[1])
+		add_bulbs(bar, end[1], always_mat)
 	if String(r["ref"]) == "09R/27L":
 		build_approach_lights(b, d, side)
 
@@ -236,10 +243,19 @@ func build_approach_lights(thr: Vector3, d: Vector3, side: Vector3) -> void:
 		dist += 30.0
 	for k in range(-15, 16):
 		bulbs.append(Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.5), thr + d * 300.0 + side * k * 1.5 + Vector3(0, 0.8, 0)))
-	add_bulbs(bulbs, Color(1.0, 0.97, 0.85))
+	add_bulbs(bulbs, Color(1.0, 0.97, 0.85), always_mat)
 
 
-func add_bulbs(xf: Array[Transform3D], col: Color) -> void:
+func build_guard_lights(holding: Array) -> void:
+	"""Runway guard lights (pairs of amber lights) at both ends of every holding-position line: on day and night."""
+	var bulbs: Array[Transform3D] = []
+	for line in holding:
+		for p in [line[0], line[-1]]:
+			bulbs.append(Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.6), w(p, 0.9)))
+	add_bulbs(bulbs, Color(1.0, 0.65, 0.05), always_mat)
+
+
+func add_bulbs(xf: Array[Transform3D], col: Color, mat: ShaderMaterial = null) -> void:
 	if xf.is_empty():
 		return
 	var mm := MultiMesh.new()
@@ -257,7 +273,7 @@ func add_bulbs(xf: Array[Transform3D], col: Color) -> void:
 		mm.set_instance_color(i, col)
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
-	mmi.material_override = lights_mat
+	mmi.material_override = mat if mat != null else lights_mat
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mmi)
 
@@ -344,6 +360,27 @@ func build_tower(t: Dictionary) -> void:
 	g.roughness = 0.05
 	cab.material_override = g
 	add_child(cab)
+	# always on: red obstruction lights round the roof and the lit cab (controllers work day and night)
+	var ring: Array[Transform3D] = []
+	for i in 8:
+		var a := TAU * i / 8.0
+		ring.append(Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.9), c + Vector3(cos(a) * 8.5, h - 0.5, sin(a) * 8.5)))
+	ring.append(Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 1.4), c + Vector3(0, h + 2.0, 0)))
+	add_bulbs(ring, Color(1.0, 0.08, 0.05), always_mat)
+	var glow := MeshInstance3D.new()
+	var gc := CylinderMesh.new()
+	gc.top_radius = 8.6
+	gc.bottom_radius = 7.6
+	gc.height = 3.0
+	glow.mesh = gc
+	glow.position = c + Vector3(0, h - 7.0, 0)
+	var gm := StandardMaterial3D.new()
+	gm.albedo_color = Color(0.1, 0.12, 0.1)
+	gm.emission_enabled = true
+	gm.emission = Color(1.0, 0.92, 0.75)
+	gm.emission_energy_multiplier = 1.5
+	glow.material_override = gm
+	add_child(glow)
 
 
 func build_apron_floods(aprons: Array) -> void:
@@ -362,13 +399,20 @@ func build_apron_floods(aprons: Array) -> void:
 		flood_lights.append(l)
 
 
-func set_night(level: float) -> void:
-	"""0 = day (lights off), 1 = full night."""
-	lights_mat.set_shader_parameter("night", level)
-	for f in facades + runway_mats:
-		f.set_shader_parameter("night", level)
+func set_night(level: float, lit: float = -1.0) -> void:
+	"""level: 0 = day, 1 = full night. lit: how far the night / bad-weather lights are on (night or gloomy weather,
+	from sky_time.gd); always-on lights glow at DAY_GLOW by day and full at night."""
+	var floor_k := DAY_GLOW if always_on else 0.0
+	if lit < 0.0 or not always_on:
+		lit = level
+	lights_mat.set_shader_parameter("night", lit)
+	always_mat.set_shader_parameter("night", maxf(level, floor_k))
+	for f in facades:
+		f.set_shader_parameter("night", lit)                 # office windows: on at night and on dark, rainy days
+	for f in runway_mats:
+		f.set_shader_parameter("night", level)                 # (only the surface sheen)
 	for l in flood_lights:
-		l.light_energy = 6.0 * level
+		l.light_energy = 6.0 * lit
 	for ac in get_tree().get_nodes_in_group("aircraft"):
-		ac.set_lights(level, true)
-	load("res://scripts/vehicles.gd").set_night(level)
+		ac.set_lights(level, lit, floor_k)
+	load("res://scripts/vehicles.gd").set_night(level, floor_k)

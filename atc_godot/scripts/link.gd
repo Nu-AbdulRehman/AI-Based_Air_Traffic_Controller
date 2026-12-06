@@ -13,6 +13,7 @@ var started := false                         # connect_to() called (before that 
 var msg: Dictionary = {}
 var planes := {}                              # id -> aircraft node
 var blocks := {}                              # key -> Node3D on the runway
+var movers := {}                              # key -> ground vehicle driving on the airfield (atc_sim/atc/ground.py)
 var hour_key := ""
 var pinned_wx := ""                           # world arg --wx=<date time>: fixed date, time and METAR (showcase shots)
 var minute_key := ""
@@ -111,13 +112,37 @@ func apply_state() -> void:
 		if not seen.has(id):
 			planes[id].queue_free()
 			planes.erase(id)
-	# runway blocks
+	# ground vehicles: drive in, stay, drive out (poses from Python)
+	var moving := {}
+	for v in msg.get("vehicles", []):
+		var key: String = v["key"]
+		moving[key] = true
+		var node: Node3D = movers.get(key)
+		if node == null:
+			var rng := RandomNumberGenerator.new()
+			rng.seed = hash(key)
+			node = veh.make(String(v["kind"]), rng)
+			world.airport.add_child(node)
+			movers[key] = node
+			node.set_meta("snap", true)
+			added = true
+		node.set_meta("target", Transform3D(Basis(Vector3.UP, v["yaw"]), Vector3(v["x"], 0, v["z"])))
+	for key in movers.keys():
+		if not moving.has(key):
+			movers[key].queue_free()
+			movers.erase(key)
+	# runway blocks (vehicles and aircraft blocking it come as movers; draw = false)
 	var keep := {}
 	for b in msg["runway"]:
 		var key: String = b["key"]
+		if not b.get("draw", true):
+			continue
 		keep[key] = true
 		if not blocks.has(key):
 			blocks[key] = place_block(key, b["segment"], b["cls"])
+			if b.has("x"):
+				blocks[key].position.x = b["x"]
+				blocks[key].position.z = b["z"]
 	for key in blocks.keys():
 		if not keep.has(key):
 			blocks[key].queue_free()
@@ -129,7 +154,7 @@ func apply_state() -> void:
 func smooth(dt: float) -> void:
 	"""Packets come about 30 times a second; ease each plane towards its newest pose so motion stays smooth."""
 	var k := 1.0 - exp(-dt * 20.0)
-	for ac in planes.values():
+	for ac in planes.values() + movers.values():
 		if not ac.has_meta("target"):
 			continue
 		var tgt: Transform3D = ac.get_meta("target")

@@ -260,9 +260,10 @@ func add_nav_lights(R: float, wy: float) -> void:
 				 [Vector3(0, R * 0.3, p["L"]), Color(1, 1, 1)], [Vector3(0, R * 1.02, p["L"] * 0.45), Color(1, 0.1, 0.05)],
 				 [Vector3(0, -R * 1.02, p["L"] * 0.5), Color(1, 0.1, 0.05)]]:
 		var b := SphereMesh.new()
-		b.radius = 0.18; b.height = 0.36
+		b.radius = 0.3; b.height = 0.6
 		var m := StandardMaterial3D.new()
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.set_meta("base", spec[1])
 		m.albedo_color = spec[1] * 0.4
 		nav_mat.append(m)
 		add_mesh(b, m, Transform3D(Basis.IDENTITY, spec[0]))
@@ -283,15 +284,13 @@ func set_gear(down: bool) -> void:
 	gear.visible = down
 
 
-func set_lights(night: float, landing: bool) -> void:
-	for m in nav_mat:
-		var base := m.albedo_color.lerp(Color.WHITE, 0.0)
-		m.albedo_color = Color(base.r, base.g, base.b) if night < 0.01 else m.albedo_color
-		m.emission_enabled = true
-		m.emission = m.albedo_color * 2.5
-		m.emission_energy_multiplier = 1.0 + 4.0 * night
+func set_lights(night: float, lit: float, day_glow: float = 0.0) -> void:
+	"""Navigation lights (red / green wing tips, white tail) and anti-collision beacons: on day and night (day_glow > 0).
+	Landing lights: with the night / bad-weather lights (lit)."""
+	for m in nav_mat:                       # unshaded: a colour above 1 blooms like a lamp
+		m.albedo_color = Color(m.get_meta("base")) * (0.4 + 5.6 * maxf(night, day_glow))
 	for l in landing_lights:
-		l.light_energy = (40.0 if landing else 0.0) * maxf(night, 0.15)
+		l.light_energy = 40.0 * maxf(lit, 0.15)
 
 
 func set_wetness(w: float) -> void:

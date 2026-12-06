@@ -120,6 +120,20 @@ func moon_altaz() -> Vector2:
 	return alt_az(deg_to_rad(LAT), decl, lst - ra)
 
 
+func gloom() -> float:
+	"""0..1: how much the weather calls for the airfield lights by day (low visibility, rain / snow / storms, fog,
+	overcast)."""
+	if weather == null:
+		return 0.0
+	var st: Dictionary = weather.state
+	var wx := String(st.get("wx", ""))
+	var g := smoothstep(8000.0, 3000.0, float(st.get("vis_m", 16000)))
+	for k in ["RA", "DZ", "SN", "TS", "FG", "BR", "GR"]:
+		if wx.contains(k):
+			g = maxf(g, 1.0)
+	return maxf(g, smoothstep(0.75, 1.0, cover))
+
+
 func apply() -> void:
 	var md_ := month * 100 + day
 	TZ = -4.0 if md_ >= 310 and md_ < 1103 else -5.0       # US DST 2024: 10 Mar .. 3 Nov (METAR times are local clock)
@@ -153,7 +167,7 @@ func apply() -> void:
 	var sm: PhysicalSkyMaterial = env.sky.sky_material
 	sm.night_sky = stars if sun_alt < -9.0 else null        # the physical sky adds the star map at all hours
 	if airport != null:
-		airport.set_night(night)
+		airport.set_night(night, maxf(night, gloom()))
 	if weather != null:
 		weather.on_light()
 

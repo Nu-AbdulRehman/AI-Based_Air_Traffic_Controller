@@ -18,7 +18,8 @@ from ..contracts import Closure, Complication
 from ..sim.engine import ClosureState, Onset
 from ..view3d import common as CM
 
-LOOKAHEAD_S = 20.0          # live: simulate this far ahead of the view clock (> one 15 s decision step)
+LOOKAHEAD_S = 180.0         # live: simulate this far ahead of the view clock (> one 15 s decision step, and > the
+                            # 160 s a vehicle may drive before its runway block starts: atc/ground.py LEAD_MAX_S)
 MAX_STEPS_PER_FRAME = 12    # live: never spend more than this many decision steps in one frame
 WATCH_TYPES = set(CM.END_TYPES) | {"BLOCK_START", "BLOCK_END", "UNKNOWN_START", "UNKNOWN_END"}
 

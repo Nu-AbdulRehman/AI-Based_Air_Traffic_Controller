@@ -8,6 +8,7 @@ extends Node3D
 const VIEWS := {
 	"approach": [Vector3(700, 40, 0), Vector3(-900, 0, 0)],             # short final for 27L, 700 m out, 40 m up
 	"threshold": [Vector3(80, 14, 60), Vector3(-500, 0, 0)],            # beside the 27L threshold looking down the runway
+	"runway": [Vector3(-3300, 520, 280), Vector3(-1000, 0, 30)],       # view 2: whole 27L and its approach, from high beyond the far end (south-west)
 	"overview": [Vector3(-1300, 900, 1700), Vector3(-1300, 0, -800)],   # whole airfield from the south
 	"top": [Vector3(-60, 160, 0.1), Vector3(-60, 0, 0)],                 # straight down on the 27L threshold
 	"markings": [Vector3(40, 9, 18), Vector3(-260, 0, 0)],              # low over the 27L threshold: bars, "27L", touchdown zone
@@ -117,6 +118,9 @@ func _ready() -> void:
 			get_viewport().get_texture().get_image().save_png(args["snap"])
 			print("snap ", args["snap"], "  ", hud.text.replace("\n", " | "))
 			get_tree().quit()
+	if args.has("dataset") or args.has("camera"):     # CNN images: lighting as in the training set
+		airport.always_on = false
+		sky.apply()
 	if args.has("dataset"):                    # CV dataset generator (scripts/dataset.gd)
 		hud.visible = false
 		while not terrain.ready_done:
@@ -233,7 +237,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_BRACKETRIGHT: sky.set_time(sky.hour + 0.5)
 			KEY_T: clock_running = not clock_running
 			KEY_1: set_view("approach")
-			KEY_2: set_view("threshold")
+			KEY_2: set_view("runway")
 			KEY_3: set_view("overview")
 			KEY_4: set_view("terminal")
 			KEY_F:                                    # chase the next aircraft; F on the last one = free camera
@@ -245,6 +249,9 @@ func _unhandled_input(e: InputEvent) -> void:
 
 
 func _process(dt: float) -> void:
+	# above the cloud base (view 2, chasing a climbing aircraft) the deck would hide the airfield: leave it out
+	if weather != null and weather.deck != null:
+		weather.deck.visible = weather.deck_on and cam.global_position.y < weather.deck.position.y
 	var v := Vector3(
 		float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)),
 		float(Input.is_key_pressed(KEY_E)) - float(Input.is_key_pressed(KEY_Q)),

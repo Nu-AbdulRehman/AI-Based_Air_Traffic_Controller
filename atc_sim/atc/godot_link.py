@@ -24,6 +24,7 @@ import time
 import zlib
 from pathlib import Path
 
+from . import ground as G
 from .view3d import common as CM
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -60,8 +61,19 @@ def true_pos(tr, t, st):
 
 
 def frame(data, t, clock, speed):
+    gr = data.__dict__.setdefault("ground", G.Ground())     # taxiing, take-offs, vehicles (atc/ground.py)
     planes = []
     for fid, tr in data.flights.items():
+        if fid in data.td and (data.res.get(fid) or (0, "TOUCHDOWN"))[1] == "TOUCHDOWN":
+            p = gr.landed_pose(data, fid, t)                # landed: roll-out, taxi, gate or 27R take-off
+            if p is not None:
+                x, y, z, yaw, pitch, gear = p
+                planes.append(dict(id=fid, type=aircraft_type(fid, tr.weight), x=round(x, 2), y=round(y, 2), z=round(z, 2),
+                                   yaw=round(yaw, 4), pitch=round(pitch, 4), bank=0.0, gear=gear,
+                                   phase="taxi", crash=False))
+                continue
+            if t >= data.td[fid]:
+                continue
         st = tr.state(t)
         if st is None or st.outcome == "diverted":
             continue
@@ -70,10 +82,10 @@ def frame(data, t, clock, speed):
         planes.append(dict(id=fid, type=aircraft_type(fid, tr.weight), x=round(gx, 2), y=round(gy, 2), z=round(gz, 2),
                            yaw=round(st.heading + math.pi / 2, 4), pitch=round(st.pitch, 4), bank=round(-st.bank, 4),
                            gear=bool(st.rolling or a < 2500), phase=st.phase, crash=st.outcome == "crash"))
-    runway = [dict(key=f"{CM.SEG_NAMES[s]}:{a:.1f}", segment=CM.SEG_NAMES[s], cls=cls or "debris")
-              for s, a, b, kind, cls in data.wins if kind == "block" and a <= t < b]
+    runway, vehicles, blockers = gr.runway(data, t)           # obstructions arrive and leave (atc/ground.py)
     unknown = any(kind == "unknown" and a <= t < b for s, a, b, kind, cls in data.wins)
-    return dict(t=round(t, 2), clock=clock(t), title=data.title, speed=speed, aircraft=planes, runway=runway, unknown=unknown)
+    return dict(t=round(t, 2), clock=clock(t), title=data.title, speed=speed, aircraft=planes + blockers, runway=runway,
+                vehicles=vehicles, unknown=unknown)
 
 
 def clock_fn(source):

@@ -37,7 +37,18 @@ CNN's saved test answers, fast), `noisy` (simulated camera), `patch_pool` or `as
 with `ATC_CV_SOURCE`, e.g. `ATC_CV_SOURCE=godot_cnn python -m atc.rl.evaluate` (the tests use `noisy`).
 ETA predictions: generated traffic runs the regression model (`models/regression/`) on each flight's inputs when the
 scenario is built (`data/arrivals_dec.parquet` carries the inputs; rebuild it with `python scripts/train_regression.py --no-train`).
-- **Controls (Godot window):** F = chase the next aircraft, 1-4 = views, WASD / QE = move (Shift = fast), right-drag = look.
+- **Controls (Godot window):** F = chase the next aircraft, 1-4 = views (2 = the whole of 27L from high beyond its far
+  end), WASD / QE = move (Shift = fast), right-drag = look.
+- **Ground movements (`atc/ground.py`):** nothing pops in or out. Landed aircraft roll out, exit and taxi on the real
+  ATL taxiways to a gate (70 %) or to 27R, where they take off and climb away. A vehicle or aircraft blocking the runway
+  drives in from the airfield, arrives as the block starts and drives back when it ends. Debris is dropped by a
+  vehicle, or was left by a landing that rolled over the spot just before. Live runs simulate 180 s ahead of the view
+  so a vehicle can set off before its block starts. View logic only: the simulator's blocks and times are unchanged.
+- **Lights:** always on: aircraft navigation lights (red / green wing tips, white tail) and anti-collision beacons,
+  vehicle warning beacons, the tower (red obstruction lights, lit cab), runway guard lights at the holding points, 27L
+  threshold / end bars and approach lights. The rest (runway edge and centre line, taxiway lights, apron floodlights,
+  office windows, aircraft landing lights) come on at night and in bad weather (rain, drizzle, snow, storms, fog or mist,
+  visibility under 8 km, overcast). The CV camera window keeps the lighting the CNN was trained with.
 - **Events:** set them up before the run (Streamlit "Block settings" and "Per-plane overrides"); generated traffic also
   brings its own (runway blocks, emergencies, low fuel, NORDO, camera unknown).
 - **Watch the AI learn:** `python -m atc.viewer --train` starts PPO training from zero in the background and flies one
