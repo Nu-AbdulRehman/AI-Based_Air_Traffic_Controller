@@ -185,7 +185,7 @@ func _process(_dt: float) -> void:
 		close_dialog()
 	var W := get_viewport_rect().size                 # place the boxes (corners and edges of the screen)
 	log_panel.position = Vector2(12, W.y - log_panel.size.y - 12)
-	actions.position = Vector2(W.x - actions.size.x - 12, (W.y - actions.size.y) / 2)
+	actions.position = Vector2(W.x - actions.size.x - 12, W.y - actions.size.y - 12)
 	tag_panel.position = Vector2(W.x - tag_panel.size.x - 12, 12)
 	if dialog != null:
 		dialog.position = (W - dialog.size) / 2
