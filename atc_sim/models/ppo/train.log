@@ -1,0 +1,17 @@
+[stage 0] 300000 steps, 8 envs
+/home/asad/uni/ai_atc/AI-Based_Air_Traffic_Controller/atc_sim/.venv/lib/python3.13/site-packages/sb3_contrib/common/maskable/evaluation.py:73: UserWarning: Evaluation environment is not wrapped with a ``Monitor`` wrapper. This may result in reporting modified episode lengths and rewards, if other wrappers happen to modify these. Consider wrapping environment first with ``Monitor`` wrapper.
+  warnings.warn(
+/home/asad/uni/ai_atc/AI-Based_Air_Traffic_Controller/atc_sim/.venv/lib/python3.13/site-packages/sb3_contrib/common/maskable/evaluation.py:73: UserWarning: Evaluation environment is not wrapped with a ``Monitor`` wrapper. This may result in reporting modified episode lengths and rewards, if other wrappers happen to modify these. Consider wrapping environment first with ``Monitor`` wrapper.
+  warnings.warn(
+[stage 0] done in 508s
+[stage 0] validation (200 seeds): {'crash_rate': 0.0, 'incident_rate': 0.0039100684261974585, 'mean_return': 0.5227959166666672, 'flights': 2046}
+[stage 1] 300000 steps, 8 envs
+[stage 1] done in 480s
+[stage 1] validation (200 seeds): {'crash_rate': 0.0004887585532746823, 'incident_rate': 0.005376344086021506, 'mean_return': 0.3953180000000006, 'flights': 2046}
+[stage 2] 600000 steps, 8 envs
+[stage 2] done in 963s
+[stage 2] validation (200 seeds): {'crash_rate': 0.0009775171065493646, 'incident_rate': 0.011730205278592375, 'mean_return': 0.032395083333334004, 'flights': 2046}
+[stage 3] 800000 steps, 8 envs
+[stage 3] done in 1315s
+[stage 3] validation (200 seeds): {'crash_rate': 0.0019550342130987292, 'incident_rate': 0.024926686217008796, 'mean_return': -0.3117949999999996, 'flights': 2046}
+installed model: best on validation

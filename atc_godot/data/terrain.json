@@ -1,0 +1,10 @@
+{
+ "e0": -13400.0,
+ "n0": -11700.0,
+ "size_m": 24000.0,
+ "n": 1025,
+ "step": 23.4375,
+ "mask_n": 4097,
+ "threshold_elev_m": 299.8,
+ "source": "AWS Terrain Tiles (terrarium z13): SRTM, USGS 3DEP and others"
+}

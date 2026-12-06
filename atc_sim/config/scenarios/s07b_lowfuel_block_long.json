@@ -1,0 +1,52 @@
+{
+ "name": "s07b_lowfuel_block_long",
+ "seed": 1,
+ "camera_seed": 7,
+ "reduced_ops_permitted": false,
+ "altn_open": true,
+ "flights": [
+  {
+   "flight_id": "S7-1",
+   "weight_class": "M",
+   "actual_arrival_s": 1200,
+   "entry_bearing_deg": 0,
+   "eta_s": 1200,
+   "fuel_state": "low_fuel",
+   "entry_fuel_min": 26
+  },
+  {
+   "flight_id": "S7-2",
+   "weight_class": "M",
+   "actual_arrival_s": 1410,
+   "entry_bearing_deg": -50,
+   "eta_s": 1410,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S7-3",
+   "weight_class": "M",
+   "actual_arrival_s": 1560,
+   "entry_bearing_deg": 70,
+   "eta_s": 1560,
+   "fuel_state": "normal"
+  }
+ ],
+ "complications": [],
+ "closures": [
+  {
+   "kind": "block",
+   "class": "debris",
+   "segment": "touchdown",
+   "at": {
+    "flight_id": "S7-1",
+    "eta_s": 360
+   },
+   "duration_s": 780
+  }
+ ],
+ "forced": {
+  "slow_vacate": [],
+  "pilot_go_around": []
+ },
+ "info": {}
+}

@@ -1,0 +1,89 @@
+{
+ "name": "s10_engine_failure",
+ "seed": 1,
+ "camera_seed": 7,
+ "reduced_ops_permitted": false,
+ "altn_open": true,
+ "flights": [
+  {
+   "flight_id": "S10-1",
+   "weight_class": "M",
+   "actual_arrival_s": 900,
+   "entry_bearing_deg": 0,
+   "eta_s": 900,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S10-2",
+   "weight_class": "M",
+   "actual_arrival_s": 1050,
+   "entry_bearing_deg": 35,
+   "eta_s": 1050,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S10-3",
+   "weight_class": "M",
+   "actual_arrival_s": 1200,
+   "entry_bearing_deg": -50,
+   "eta_s": 1200,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S10-4",
+   "weight_class": "M",
+   "actual_arrival_s": 1350,
+   "entry_bearing_deg": 70,
+   "eta_s": 1350,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S10-5",
+   "weight_class": "M",
+   "actual_arrival_s": 1500,
+   "entry_bearing_deg": -20,
+   "eta_s": 1500,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S10-6",
+   "weight_class": "M",
+   "actual_arrival_s": 1650,
+   "entry_bearing_deg": 55,
+   "eta_s": 1650,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S10-7",
+   "weight_class": "M",
+   "actual_arrival_s": 1800,
+   "entry_bearing_deg": -75,
+   "eta_s": 1800,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S10-8",
+   "weight_class": "M",
+   "actual_arrival_s": 1950,
+   "entry_bearing_deg": 15,
+   "eta_s": 1950,
+   "fuel_state": "normal"
+  }
+ ],
+ "complications": [
+  {
+   "type": "engine_out",
+   "flight_id": "S10-2",
+   "at": {
+    "flight_id": "S10-2",
+    "nm": 25
+   }
+  }
+ ],
+ "closures": [],
+ "forced": {
+  "slow_vacate": [],
+  "pilot_go_around": []
+ },
+ "info": {}
+}

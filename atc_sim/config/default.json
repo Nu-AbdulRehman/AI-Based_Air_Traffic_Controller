@@ -1,0 +1,288 @@
+{
+  "fuel": {
+    "entry_normal_min": [
+      60,
+      90
+    ],
+    "entry_low_fuel_min": [
+      25,
+      35
+    ],
+    "reserve_min": 5,
+    "burn_by_speed": [
+      [
+        170,
+        0.85
+      ],
+      [
+        220,
+        1.0
+      ],
+      [
+        250,
+        1.15
+      ]
+    ],
+    "burn_holding": 0.9,
+    "burn_final": 1.0,
+    "burn_divert": 1.0,
+    "burn_go_around_climb": 2.0,
+    "go_around_climb_s": 120,
+    "burn_go_around_rest": 1.0,
+    "engine_out_multiplier": 1.1,
+    "alternate_nm": 50,
+    "alternate_speed_kt": 250
+  },
+  "complications": {
+    "fire_deadline_min": 20,
+    "medical_deadline_min": 30,
+    "hydraulic_occupancy_s": 600,
+    "pilot_go_around_p": 0.03,
+    "pilot_go_around_gust_p": 0.06,
+    "c9_report_min": 8
+  },
+  "generator": {
+    "low_fuel_extra_p": 0.03,
+    "block_p": [
+      0.6,
+      0.2
+    ],
+    "block_class_mix": {
+      "debris": 0.5,
+      "ground_vehicle": 0.3,
+      "aircraft": 0.2
+    },
+    "block_segment_mix": {
+      "threshold": 0.15,
+      "touchdown": 0.4,
+      "mid": 0.25,
+      "far_end": 0.2
+    },
+    "block_duration_min": {
+      "debris": [
+        2,
+        10
+      ],
+      "ground_vehicle": [
+        1,
+        5
+      ],
+      "aircraft": [
+        1,
+        3
+      ]
+    },
+    "long_debris_p": 0.1,
+    "long_debris_min": [
+      12,
+      20
+    ],
+    "max_closure_min": 20,
+    "late_block_p": 0.2,
+    "late_block_delay_s": 5,
+    "late_block_min_time_to_td_s": 50,
+    "late_block_min": [
+      2,
+      5
+    ],
+    "block_guard_s": 45,
+    "closure_react_s": 30,
+    "closure_wait_burn": 0.9,
+    "max_guard_delay_min": 5,
+    "reduced_ops_p": 0.5,
+    "unknown_p": 0.3,
+    "unknown_min": [
+      1,
+      4
+    ],
+    "emergency_p": [
+      0.6,
+      0.2
+    ],
+    "emergency_min_gap_min": 3,
+    "emergency_mix": {
+      "engine_out": 0.25,
+      "fire": 0.2,
+      "medical": 0.25,
+      "hydraulic": 0.3
+    },
+    "onset_entry_p": 0.5,
+    "slow_vacate_p": 0.1,
+    "nordo_p": 0.1,
+    "altn_closed_p": 0.1,
+    "wind_p": 0.5,
+    "headwind_kt": [
+      0,
+      20
+    ],
+    "gust_p": 0.3,
+    "bird_strike_p": 0.05,
+    "bird_strike_final_nm": [
+      2.5,
+      6
+    ],
+    "bird_debris_min": [
+      3,
+      8
+    ]
+  },
+  "runway": {
+    "occupancy_s": 50,
+    "slow_vacate_s": 120,
+    "wreck_closure_min": 30
+  },
+  "separation": {
+    "wake_s": 120,
+    "wake_m_behind_h_s": 150,
+    "final_min_nm": 3.0
+  },
+  "rule_based": {
+    "divert_fuel_min": 19,
+    "fire_divert_buffer_min": 3,
+    "hysteresis_s": 20,
+    "closure_cushion_s": 120,
+    "gap_buffer_s": 30
+  },
+  "go_around": {
+    "circuit_nm": 15,
+    "circuit_speed_kt": 180,
+    "no_clearance_nm": 0.5
+  },
+  "reward": {
+    "landed": 10,
+    "emergency_bonus": 20,
+    "divert": -40,
+    "crash": -500,
+    "incident": -150,
+    "go_around": -8,
+    "go_around_engine_out": -25,
+    "hold_loop": -3,
+    "vector": -1,
+    "speed": -0.2,
+    "direct": -0.2,
+    "time_per_min": -0.1,
+    "fuel_risk_per_min": -1,
+    "weights": {
+      "normal": 1,
+      "nordo": 1,
+      "hydraulic": 1.5,
+      "low_fuel": 3,
+      "medical": 3,
+      "engine_out": 6,
+      "fire": 8,
+      "fuel_mayday": 8
+    },
+    "scale": 0.01
+  },
+  "sim": {
+    "tick_s": 1,
+    "step_s": 15,
+    "camera_s": 5,
+    "accel_kt_s": 1.0,
+    "entry_nm": 40,
+    "faf_nm": 9.433962,
+    "glide_ft_per_nm": 318,
+    "faf_alt_ft": 3000,
+    "speeds_kt": [
+      170,
+      220,
+      250
+    ],
+    "nominal_kt": 220,
+    "final_kt": {
+      "M": 140,
+      "H": 150
+    },
+    "engine_out_final_add_kt": 10,
+    "engine_out_max_kt": 220,
+    "hold_loop_s": 240,
+    "vector_extra_nm": 4,
+    "vector_min_before_faf_nm": 4,
+    "hold_slots": 6,
+    "clearance_nm": 3.0,
+    "pilot_check_nm": 1.0,
+    "episode_cap_s": 10800,
+    "scene_radius_nm": 40,
+    "unknown_window_s": 60,
+    "confirm_frames": 3,
+    "clear_time_s": {
+      "debris": 300,
+      "ground_vehicle": 180,
+      "aircraft": 120,
+      "wreck": 1800
+    },
+    "scene_slots": 12
+  },
+  "cv": {
+    "cv_source": "godot_cnn_live",
+    "miss_rate": 0.03,
+    "false_alarm_rate": 0.01,
+    "conf_correct": [
+      0.7,
+      1.0
+    ],
+    "conf_wrong": [
+      0.5,
+      0.85
+    ]
+  },
+  "scenario": {
+    "n_default": 12,
+    "density_default": 20,
+    "n_range": [
+      6,
+      14
+    ],
+    "density_range": [
+      15,
+      35
+    ],
+    "airports": [
+      "ATL"
+    ],
+    "window_start_hours": [
+      6,
+      22
+    ],
+    "redraw_tries": 20,
+    "min_flights": 6,
+    "fallback_truth_noise_min": 6,
+    "entry_sector_deg": 90
+  },
+  "ppo": {
+    "n_envs": 8,
+    "n_steps": 2048,
+    "batch_size": 512,
+    "n_epochs": 10,
+    "learning_rate": 0.0003,
+    "gamma": 0.995,
+    "gae_lambda": 0.95,
+    "clip_range": 0.2,
+    "ent_coef": [
+      0.01,
+      0.001
+    ],
+    "net_arch": [
+      256,
+      256
+    ],
+    "stage_steps": [
+      500000,
+      500000,
+      1000000,
+      1500000
+    ],
+    "checkpoint_every": 250000,
+    "eval_every": 100000,
+    "val_seeds_small": 50,
+    "crash_rate_rerun": 0.02,
+    "train_seed_range": [
+      1,
+      99999
+    ],
+    "val_seed_start": 900001,
+    "val_seeds": 200,
+    "test_seed_start": 950001,
+    "test_seeds": 500
+  }
+}

@@ -1,0 +1,105 @@
+{
+ "name": "s11_fire_clear",
+ "seed": 1,
+ "camera_seed": 7,
+ "reduced_ops_permitted": false,
+ "altn_open": true,
+ "flights": [
+  {
+   "flight_id": "S11-1",
+   "weight_class": "M",
+   "actual_arrival_s": 900,
+   "entry_bearing_deg": 0,
+   "eta_s": 900,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S11-2",
+   "weight_class": "M",
+   "actual_arrival_s": 1044,
+   "entry_bearing_deg": 35,
+   "eta_s": 1044,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S11-3",
+   "weight_class": "M",
+   "actual_arrival_s": 1188,
+   "entry_bearing_deg": -50,
+   "eta_s": 1188,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S11-4",
+   "weight_class": "M",
+   "actual_arrival_s": 1332,
+   "entry_bearing_deg": 70,
+   "eta_s": 1332,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S11-5",
+   "weight_class": "M",
+   "actual_arrival_s": 1476,
+   "entry_bearing_deg": -20,
+   "eta_s": 1476,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S11-6",
+   "weight_class": "M",
+   "actual_arrival_s": 1620,
+   "entry_bearing_deg": 55,
+   "eta_s": 1620,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S11-7",
+   "weight_class": "M",
+   "actual_arrival_s": 1764,
+   "entry_bearing_deg": -75,
+   "eta_s": 1764,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S11-8",
+   "weight_class": "M",
+   "actual_arrival_s": 1908,
+   "entry_bearing_deg": 15,
+   "eta_s": 1908,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S11-9",
+   "weight_class": "M",
+   "actual_arrival_s": 2052,
+   "entry_bearing_deg": -35,
+   "eta_s": 2052,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S11-10",
+   "weight_class": "M",
+   "actual_arrival_s": 2196,
+   "entry_bearing_deg": 80,
+   "eta_s": 2196,
+   "fuel_state": "normal"
+  }
+ ],
+ "complications": [
+  {
+   "type": "fire",
+   "flight_id": "S11-5",
+   "at": {
+    "flight_id": "S11-5",
+    "nm": 30
+   }
+  }
+ ],
+ "closures": [],
+ "forced": {
+  "slow_vacate": [],
+  "pilot_go_around": []
+ },
+ "info": {}
+}

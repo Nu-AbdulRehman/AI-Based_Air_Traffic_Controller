@@ -1,0 +1,56 @@
+{
+ "name": "s14_hydraulic_followers",
+ "seed": 1,
+ "camera_seed": 7,
+ "reduced_ops_permitted": false,
+ "altn_open": true,
+ "flights": [
+  {
+   "flight_id": "S14-0",
+   "weight_class": "M",
+   "actual_arrival_s": 1200,
+   "entry_bearing_deg": 0,
+   "eta_s": 1200,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S14-1",
+   "weight_class": "M",
+   "actual_arrival_s": 1260,
+   "entry_bearing_deg": 40,
+   "eta_s": 1260,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S14-2",
+   "weight_class": "M",
+   "actual_arrival_s": 1380,
+   "entry_bearing_deg": -40,
+   "eta_s": 1380,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S14-3",
+   "weight_class": "M",
+   "actual_arrival_s": 1500,
+   "entry_bearing_deg": 60,
+   "eta_s": 1500,
+   "fuel_state": "normal"
+  }
+ ],
+ "complications": [
+  {
+   "type": "hydraulic",
+   "flight_id": "S14-0",
+   "at": {
+    "entry": true
+   }
+  }
+ ],
+ "closures": [],
+ "forced": {
+  "slow_vacate": [],
+  "pilot_go_around": []
+ },
+ "info": {}
+}

@@ -1,0 +1,80 @@
+{
+ "name": "s09_prediction_error",
+ "seed": 1,
+ "camera_seed": 7,
+ "reduced_ops_permitted": false,
+ "altn_open": true,
+ "flights": [
+  {
+   "flight_id": "S9-1",
+   "weight_class": "M",
+   "actual_arrival_s": 900,
+   "entry_bearing_deg": 0,
+   "eta_s": 900,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S9-2",
+   "weight_class": "M",
+   "actual_arrival_s": 1070,
+   "entry_bearing_deg": 35,
+   "eta_s": 1670,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S9-3",
+   "weight_class": "M",
+   "actual_arrival_s": 1240,
+   "entry_bearing_deg": -50,
+   "eta_s": 1240,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S9-4",
+   "weight_class": "M",
+   "actual_arrival_s": 1410,
+   "entry_bearing_deg": 70,
+   "eta_s": 2010,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S9-5",
+   "weight_class": "M",
+   "actual_arrival_s": 1580,
+   "entry_bearing_deg": -20,
+   "eta_s": 1040,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S9-6",
+   "weight_class": "M",
+   "actual_arrival_s": 1750,
+   "entry_bearing_deg": 55,
+   "eta_s": 1750,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S9-7",
+   "weight_class": "M",
+   "actual_arrival_s": 1920,
+   "entry_bearing_deg": -75,
+   "eta_s": 1380,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S9-8",
+   "weight_class": "M",
+   "actual_arrival_s": 2090,
+   "entry_bearing_deg": 15,
+   "eta_s": 2090,
+   "fuel_state": "normal"
+  }
+ ],
+ "complications": [],
+ "closures": [],
+ "forced": {
+  "slow_vacate": [],
+  "pilot_go_around": []
+ },
+ "info": {}
+}

@@ -1,0 +1,88 @@
+{
+ "name": "s06_unknown",
+ "seed": 1,
+ "camera_seed": 7,
+ "reduced_ops_permitted": false,
+ "altn_open": true,
+ "flights": [
+  {
+   "flight_id": "S6-1",
+   "weight_class": "M",
+   "actual_arrival_s": 900,
+   "entry_bearing_deg": 0,
+   "eta_s": 900,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S6-2",
+   "weight_class": "M",
+   "actual_arrival_s": 1080,
+   "entry_bearing_deg": 35,
+   "eta_s": 1080,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S6-3",
+   "weight_class": "M",
+   "actual_arrival_s": 1260,
+   "entry_bearing_deg": -50,
+   "eta_s": 1260,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S6-4",
+   "weight_class": "M",
+   "actual_arrival_s": 1440,
+   "entry_bearing_deg": 70,
+   "eta_s": 1440,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S6-5",
+   "weight_class": "M",
+   "actual_arrival_s": 1620,
+   "entry_bearing_deg": -20,
+   "eta_s": 1620,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S6-6",
+   "weight_class": "M",
+   "actual_arrival_s": 1800,
+   "entry_bearing_deg": 55,
+   "eta_s": 1800,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S6-7",
+   "weight_class": "M",
+   "actual_arrival_s": 1980,
+   "entry_bearing_deg": -75,
+   "eta_s": 1980,
+   "fuel_state": "normal"
+  },
+  {
+   "flight_id": "S6-8",
+   "weight_class": "M",
+   "actual_arrival_s": 2160,
+   "entry_bearing_deg": 15,
+   "eta_s": 2160,
+   "fuel_state": "normal"
+  }
+ ],
+ "complications": [],
+ "closures": [
+  {
+   "kind": "unknown",
+   "at": {
+    "t_s": 1250
+   },
+   "duration_s": 120
+  }
+ ],
+ "forced": {
+  "slow_vacate": [],
+  "pilot_go_around": []
+ },
+ "info": {}
+}
