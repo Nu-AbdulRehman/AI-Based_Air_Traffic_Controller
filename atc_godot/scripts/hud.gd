@@ -21,6 +21,11 @@ var log_box: VBoxContainer
 var log_scroll: ScrollContainer
 var actions: PanelContainer
 var buttons := {}
+var bar: PanelContainer                         # top centre: camera views (1-6, Chase) and playback speed
+var view_buttons := {}
+var chase_btn: Button
+var speed_buttons := {}
+var last_speed := 30                            # speed to go back to after a pause (Space)
 var tag_panel: PanelContainer
 var tag_label: Label
 var dialog: PanelContainer
@@ -30,7 +35,8 @@ const INK := Color(0.875, 0.894, 0.918)
 const MUTED := Color(0.545, 0.58, 0.62)
 const LEVEL := {"ok": Color(0.27, 0.82, 0.49), "warn": Color(0.94, 0.65, 0.23), "bad": Color(1.0, 0.35, 0.32), "info": Color(0.62, 0.71, 0.78)}
 const EMERGENCIES := ["none", "engine_out", "fire", "medical", "hydraulic", "nordo", "low_fuel"]
-const KEYS := "H   help on / off\nF   follow the next aircraft (on the last one: free camera)\n1-4   views: approach, runway, overview, terminal\nW A S D / Q E   move (Shift: fast)\nright mouse drag   look around"
+const SPEEDS := [0, 5, 10, 30, 60, 120]         # playback speeds of the buttons: simulated seconds per real second, 0 = pause
+const KEYS := "H   help on / off\nF   follow the next aircraft (on the last one: free camera)\n1-6   views: far end, runway, overview, terminal, approach, threshold\n-  +  /  Space   slower / faster / pause\nW A S D / Q E   move (Shift: fast)\nright mouse drag   look around"
 
 
 static func box(alpha := 0.72, radius := 8, col := Color(0.06, 0.07, 0.085)) -> StyleBoxFlat:
@@ -134,6 +140,39 @@ func _ready() -> void:
 		buttons[k[0]] = b
 	add_child(actions)
 
+	bar = PanelContainer.new()                    # top centre: views and speed
+	var bv := VBoxContainer.new()
+	bv.add_theme_constant_override("separation", 6)
+	bar.add_child(bv)
+	var vr := HBoxContainer.new()
+	vr.add_theme_constant_override("separation", 5)
+	bv.add_child(vr)
+	for i in world.VIEW_KEYS.size():
+		var name: String = world.VIEW_KEYS[i]
+		var b := bar_button("%d  %s" % [i + 1, world.VIEW_NAMES[name]], "Camera view %d" % (i + 1))
+		b.pressed.connect(Callable(world, "pick_view").bind(name))
+		vr.add_child(b)
+		view_buttons[name] = b
+	if link != null:
+		chase_btn = bar_button("F  Chase", "Follow an aircraft; press again for the next one, on the last one back to a free camera")
+		chase_btn.pressed.connect(Callable(world, "chase_next"))
+		vr.add_child(chase_btn)
+		var sr := HBoxContainer.new()
+		sr.add_theme_constant_override("separation", 5)
+		bv.add_child(sr)
+		var sl := Label.new()
+		sl.text = "SPEED"
+		sl.add_theme_color_override("font_color", MUTED)
+		sl.add_theme_font_size_override("font_size", 12)
+		sl.size_flags_vertical = SIZE_SHRINK_CENTER
+		sr.add_child(sl)
+		for v in SPEEDS:
+			var b := bar_button("Pause" if v == 0 else "%dx" % v, "Simulation speed: %s" % ("paused" if v == 0 else "%d simulated seconds per real second" % v))
+			b.pressed.connect(set_speed.bind(v))
+			sr.add_child(b)
+			speed_buttons[v] = b
+	add_child(bar)
+
 	tag_panel = PanelContainer.new()              # top right: the followed flight
 	tag_label = Label.new()
 	tag_label.add_theme_font_size_override("font_size", 22)
@@ -187,6 +226,16 @@ func _process(_dt: float) -> void:
 	log_panel.position = Vector2(12, W.y - log_panel.size.y - 12)
 	actions.position = Vector2(W.x - actions.size.x - 12, W.y - actions.size.y - 12)
 	tag_panel.position = Vector2(W.x - tag_panel.size.x - 12, 12)
+	bar.visible = not playing
+	bar.position = Vector2((W.x - bar.size.x) / 2, 12)
+	for k in view_buttons:
+		view_buttons[k].set_pressed_no_signal(world.view_name == k)
+	if chase_btn != null:
+		chase_btn.set_pressed_no_signal(follow != "")
+		var sp := int(msg.get("speed", -1))
+		for v in speed_buttons:
+			speed_buttons[v].set_pressed_no_signal(v == sp)
+			speed_buttons[v].disabled = link.msg.is_empty()
 	if dialog != null:
 		dialog.position = (W - dialog.size) / 2
 	tag_panel.visible = follow != ""
@@ -194,6 +243,39 @@ func _process(_dt: float) -> void:
 		tag_label.text = follow
 		tag_panel.add_theme_stylebox_override("panel", tag_box(follow, 0.92, 8))
 		tag_label.add_theme_color_override("font_color", text_on(tag_color(follow)))
+
+
+func bar_button(text: String, tip: String) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.tooltip_text = tip
+	b.toggle_mode = true                          # the pressed look marks the current view / speed
+	b.focus_mode = FOCUS_NONE
+	return b
+
+
+func set_speed(v: int) -> void:
+	if v > 0:
+		last_speed = v
+	if link != null:
+		link.send({"cmd": "speed", "value": v})
+
+
+func step_speed(dir: int) -> void:
+	"""- / + keys: the next slower / faster button speed. Slower stops at 5x (Space pauses); + from a pause resumes."""
+	if link == null or link.msg.is_empty():
+		return
+	var cur := int(link.msg.get("speed", 30))
+	if cur == 0:
+		set_speed(last_speed if dir > 0 else 0)
+		return
+	var i := SPEEDS.find(cur)
+	set_speed(SPEEDS[clampi((3 if i < 0 else i) + dir, 1, SPEEDS.size() - 1)])
+
+
+func toggle_pause() -> void:
+	if link != null and not link.msg.is_empty():
+		set_speed(last_speed if int(link.msg.get("speed", 30)) == 0 else 0)
 
 
 func toggle_help() -> void:

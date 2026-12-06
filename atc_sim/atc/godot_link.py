@@ -30,10 +30,11 @@ from . import ground as G
 from .view3d import common as CM
 
 ROOT = Path(__file__).resolve().parents[2]
-GODOT = ROOT / "tools" / "godot" / "Godot_v4.7.2-stable_win64.exe"
+GODOT = ROOT / "tools" / "godot" / ("Godot_v4.7.2-stable_win64.exe" if os.name == "nt" else "Godot_v4.7.2-stable_linux.x86_64")
 PROJECT = ROOT / "atc_godot"
 NM, FT = 1852.0, 0.3048
 FPS = 30.0
+MAX_SPEED = 240             # fastest speed a HUD button / key may ask for (the buttons offer 0 = pause, 5 ... 120)
 TAIL_S = 40.0               # keep drawing this long after the last sample (landing roll, fade)
 
 
@@ -127,6 +128,17 @@ def command(source, d, t):
         source.update_flight(d["id"], t, fuel=d.get("fuel"), emergency=d.get("emergency") or None)
 
 
+def new_speed(d, current):
+    """The playback speed after a HUD message {"cmd": "speed", "value": n}: n sim seconds per real second, 0 = pause.
+    Anything else (another command, a bad value) leaves the speed as it is."""
+    if d.get("cmd") != "speed":
+        return current
+    try:
+        return min(max(int(d["value"]), 0), MAX_SPEED)
+    except (KeyError, TypeError, ValueError):
+        return current
+
+
 def clock_fn(source):
     """Sim seconds -> local time "YYYY-MM-DD HH:MM". Generated traffic: December 2024 day + window start hour."""
     sc = getattr(source, "scenario", None)
@@ -196,8 +208,12 @@ def run(source, speed=30, godot=GODOT, start_t=None, godot_args=()):
                 while b"\n" in inbox:
                     line, inbox = inbox.split(b"\n", 1)
                     try:
+                        d = json.loads(line)
+                        if d.get("cmd") == "speed":      # speed buttons / keys: no simulator change, just the view clock
+                            speed = new_speed(d, speed)
+                            continue
                         with data.sim_lock:
-                            command(source, json.loads(line), t)
+                            command(source, d, t)
                     except (ValueError, KeyError, TypeError, AttributeError) as e:
                         print("godot: bad command", line[:200], e, flush=True)
             with data.lock:                             # the simulator thread adds data in between frames

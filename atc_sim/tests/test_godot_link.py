@@ -83,3 +83,12 @@ def test_hud_log_feed_sends_each_line_once_in_time_order():
     assert feed.take(data, 200.0, clock) == [] and feed.episode == 1
     feed.take(SimpleNamespace(instr=[], ticker=[]), 0.0, clock)                     # next episode: Godot clears its logs
     assert feed.episode == 2
+
+
+def test_hud_speed_command():
+    assert G.new_speed({"cmd": "speed", "value": 60}, 30) == 60
+    assert G.new_speed({"cmd": "speed", "value": 0}, 30) == 0                       # pause
+    assert G.new_speed({"cmd": "speed", "value": 99999}, 30) == G.MAX_SPEED
+    assert G.new_speed({"cmd": "speed", "value": -5}, 30) == 0
+    assert G.new_speed({"cmd": "speed", "value": "fast"}, 30) == 30                 # bad value: unchanged
+    assert G.new_speed({"cmd": "debris"}, 30) == 30                                 # other commands: unchanged

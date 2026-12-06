@@ -1,11 +1,13 @@
 # Main scene: ATL airfield, sky / time of day, free camera, screenshot mode.
-# Interactive:  WASD / QE move (Shift = fast), right mouse drag = look, [ ] = -/+ 30 min, T = run the clock, 1-4 = views.
+# Interactive:  WASD / QE move (Shift = fast), right mouse drag = look, [ ] = -/+ 30 min, T = run the clock, 1-6 = views,
+#               - / + / Space = slower / faster / pause (simulator link).
 #               R = a random real METAR (storm, rain, fog, clear).
 # Weather:      -- --metars=2024-07-28T13:52,... renders real date + time + weather (add --flash for lightning).
 # Screenshots:  Godot --path atc_godot -- --shots=<dir> --times=07:00,12:00,17:40,21:00 [--views=approach,threshold]
 extends Node3D
 
 const VIEWS := {
+	"farend": [Vector3(-2800, 9, 24), Vector3(2200, 60, 0)],           # view 1: low behind the far end of 27L, looking east: the whole runway and the arrivals coming straight at you
 	"approach": [Vector3(700, 40, 0), Vector3(-900, 0, 0)],             # short final for 27L, 700 m out, 40 m up
 	"threshold": [Vector3(80, 14, 60), Vector3(-500, 0, 0)],            # beside the 27L threshold looking down the runway
 	"runway": [Vector3(-3300, 520, 280), Vector3(-1000, 0, 30)],       # view 2: whole 27L and its approach, from high beyond the far end (south-west)
@@ -21,6 +23,9 @@ const VIEWS := {
 	"terminal": [Vector3(-900, 60, -400), Vector3(-1300, 10, -1300)],   # concourses from the 27L side
 }
 
+const VIEW_KEYS := ["farend", "runway", "overview", "terminal", "approach", "threshold"]     # keys 1-6 (the HUD buttons use the same order)
+const VIEW_NAMES := {"farend": "Far end", "runway": "Runway", "overview": "Overview", "terminal": "Terminal", "approach": "Approach", "threshold": "Threshold"}
+
 var env: Environment
 var sky: Node3D
 var airport: Node3D
@@ -28,6 +33,7 @@ var terrain: Node3D
 var weather: Node3D
 var link: Node                         # link.gd when started by Python (-- --link=<port>)
 var follow := ""                        # id of the aircraft the camera chases (F key)
+var view_name := ""                     # the fixed view last chosen (keys 1-6, HUD buttons); "" while chasing an aircraft
 var cam: Camera3D
 var hud: Control
 var clock_running := false
@@ -72,9 +78,9 @@ func _ready() -> void:
 	cam.near = 0.2
 	cam.fov = 60.0
 	add_child(cam)
-	set_view("threshold")
-
 	var args := cli_args()
+	set_view("farend" if args.has("link") or args.has("play") else "threshold")   # simulator: look at the arrivals; stand-alone scene as before
+
 	if args.has("link") or args.has("play"):
 		link = Node.new()
 		link.set_script(load("res://scripts/link.gd"))
@@ -186,7 +192,21 @@ func cli_args() -> Dictionary:
 	return out
 
 
+func pick_view(name: String) -> void:
+	"""A fixed view chosen by the user: stop chasing the aircraft, then move the camera there."""
+	follow = ""
+	set_view(name)
+
+
+func chase_next() -> void:
+	if link != null:
+		var ids: Array = link.plane_ids()
+		var i := ids.find(follow)
+		follow = ids[i + 1] if i + 1 < ids.size() else ""
+
+
 func set_view(name: String) -> void:
+	view_name = name
 	var v: Array = VIEWS[name]
 	cam.position = v[0]
 	cam.look_at(v[1])
@@ -237,15 +257,11 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_T: clock_running = not clock_running
 			KEY_H: hud.toggle_help()
 			KEY_ESCAPE: hud.close_dialog()
-			KEY_1: set_view("approach")
-			KEY_2: set_view("runway")
-			KEY_3: set_view("overview")
-			KEY_4: set_view("terminal")
-			KEY_F:                                    # chase the next aircraft; F on the last one = free camera
-				if link != null:
-					var ids: Array = link.plane_ids()
-					var i := ids.find(follow)
-					follow = ids[i + 1] if i + 1 < ids.size() else ""
+			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6: pick_view(VIEW_KEYS[e.keycode - KEY_1])
+			KEY_F: chase_next()                       # chase the next aircraft; F on the last one = free camera
+			KEY_MINUS, KEY_KP_SUBTRACT: hud.step_speed(-1)       # slower / faster / pause (HUD speed buttons)
+			KEY_EQUAL, KEY_KP_ADD: hud.step_speed(1)
+			KEY_SPACE: hud.toggle_pause()
 			KEY_R: weather.set_metar(["2024-07-28 13:52", "2024-03-22 12:52", "2024-12-28 12:52", "2024-01-01 12:52"][randi() % 4])
 
 
@@ -264,6 +280,8 @@ func _process(dt: float) -> void:
 	if follow != "" and link != null and not link.plane_ids().has(follow):   # chased plane landed / left: take the next one
 		var ids: Array = link.plane_ids()
 		follow = "" if ids.is_empty() else ids[0]
+	if follow != "":
+		view_name = ""
 	if follow != "" and link != null and link.planes.has(follow):
 		var ac: Node3D = link.planes[follow]
 		var behind := ac.global_basis.z.normalized()           # model forward is -z

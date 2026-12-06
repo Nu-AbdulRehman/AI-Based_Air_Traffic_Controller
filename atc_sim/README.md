@@ -14,6 +14,7 @@ python -m atc.rl.train --all-stages --install          # full curriculum (3.5 M 
 python -m atc.rl.evaluate                              # 500 test seeds, every controller -> models/ppo/eval_report.json
 python -m atc.batch --runs 100 --policy rule_based     # batch table for the app
 streamlit run app/streamlit_app.py                     # the app (dashboard)
+# web version (no Godot): docker build -f atc_sim/Dockerfile -t atc-app .  (from the repo root), see Docs/biuld_plan/16_deploy.md
 python -m atc.viewer                                   # 3D simulator (Godot), live run (see below)
 ```
 
@@ -39,8 +40,12 @@ ETA predictions: generated traffic runs the regression model (`models/regression
 scenario is built (`data/arrivals_dec.parquet` carries the inputs; rebuild it with `python scripts/train_regression.py --no-train`).
 - **Controls (Godot window):** F = chase the next aircraft still flying or on its landing roll (F on the last one =
   free camera; the camera lets go once a plane turns off the runway and moves on to the next one), H = help panel,
-  Esc = close a HUD form, 1-4 = views (2 = the whole of 27L from high beyond its far end), WASD / QE = move
-  (Shift = fast), right-drag = look.
+  Esc = close a HUD form, 1-6 = views (1 = **Far end**, the default: low behind the far end of 27L, looking east, so
+  arrivals come straight at the camera; 2 = Runway, high beyond the far end; 3 = Overview; 4 = Terminal; 5 = Approach;
+  6 = Threshold), WASD / QE = move (Shift = fast), right-drag = look. `-` / `+` = slower / faster, Space = pause / resume.
+- **View and speed bar (top centre of the Godot window):** buttons for the 6 views and **Chase** (same as F), and
+  the playback speed: Pause, 5x, 10x, 30x, 60x, 120x (simulated seconds per real second; `--speed` only sets the
+  start value). Works for live runs and replays; the buttons and keys are hidden while a video is being recorded.
 - **On-screen panels (Godot window, `atc_godot/scripts/hud.gd`):** `?` top left (hover, or press H) shows the run
   information and the keys. Bottom left: the log of ATC instructions, each with a tag in the flight's tail colour
   (scrollable, 3-4 lines; the -/+ button top right of the box shrinks it to the newest line). Bottom right (live runs): **Vehicle** (a vehicle crosses the runway), **Debris**, **Create** (add an arrival: weight class,

@@ -7,7 +7,7 @@ Plan and decisions: `../Docs/biuld_plan/15_build_godot_sim.md`.
 ```bash
 tools/godot/Godot_v4.7.2-stable_win64.exe --path atc_godot          # interactive window
 ```
-Keys: `[` `]` time -/+ 30 min, `T` run the clock (1 s = 15 min), `1`-`4` views, `WASD` / `QE` move (Shift = fast), right mouse drag = look.
+Keys: `[` `]` time -/+ 30 min, `T` run the clock (1 s = 15 min), `1`-`6` views (`1` = far end of 27L looking at the arrivals, the default), `WASD` / `QE` move (Shift = fast), right mouse drag = look.
 
 Screenshots without touching the window:
 ```bash
@@ -19,7 +19,7 @@ tools/godot/Godot_v4.7.2-stable_win64_console.exe --path atc_godot -- --shots=<d
 cd atc_sim && python -m atc.viewer --godot [--replay runs/<run>] [--speed 60]
 ```
 Python starts Godot with `-- --link=<port>` and streams aircraft, runway blocks, clock and weather (`atc_sim/atc/godot_link.py`,
-`scripts/link.gd`). Keys: `F` chase the next aircraft, `H` help, `1`-`4` views. Streamlit has the same as "Open in 3D
+`scripts/link.gd`). Keys: `F` chase the next aircraft, `H` help, `1`-`6` views, `-` `+` `Space` speed and pause (also buttons at the top). Streamlit has the same as "Open in 3D
 simulator (Godot)". On screen (`scripts/hud.gd`): help behind `?`, the ATC instruction log (bottom left, -/+ to
 minimize), Vehicle / Debris / Create / Update buttons (bottom right, live runs; presses go back to Python with
 `link.send()`), and the chased flight's own log and tag.

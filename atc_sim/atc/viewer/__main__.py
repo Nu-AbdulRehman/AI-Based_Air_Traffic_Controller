@@ -9,7 +9,7 @@
 
 A live run keeps going until the window is closed: each finished episode is saved (runs/viewer_<date>_<time>/ep001, ...)
 and the next starts (random traffic: next seed; a scenario: again). --once stops after one episode. The Streamlit
-dashboard reads each episode folder like any other run. In the window: F chases the next aircraft, 1-4 views,
+dashboard reads each episode folder like any other run. In the window: F chases the next aircraft, 1-6 views, - + Space speed,
 WASD / QE move, right-drag look.
 """
 import argparse

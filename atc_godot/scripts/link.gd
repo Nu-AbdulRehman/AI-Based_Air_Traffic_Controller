@@ -204,7 +204,8 @@ func place_block(key: String, segment: String, cls: String) -> Node3D:
 func hud_text() -> String:
 	if msg.is_empty():
 		return "waiting for the simulator ..."
-	var s := "%s   %s   %dx   %d aircraft" % [msg["title"], msg["clock"] if pinned_wx == "" else world.sky.clock_text().substr(0, 20), int(msg["speed"]), msg["aircraft"].size()]
+	var s := "%s   %s   %s   %d aircraft" % [msg["title"], msg["clock"] if pinned_wx == "" else world.sky.clock_text().substr(0, 20),
+		"paused" if int(msg["speed"]) == 0 else "%dx" % int(msg["speed"]), msg["aircraft"].size()]
 	for b in msg["runway"]:
 		s += "\nRUNWAY %s BLOCKED: %s" % [String(b["segment"]).to_upper(), String(b["cls"]).replace("_", " ")]
 	if msg["unknown"]:
