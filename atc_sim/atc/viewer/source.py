@@ -95,8 +95,9 @@ class ReplaySource:
         d.routes = [f["entry_bearing_deg"] for f in run.get("flights", []) if "entry_bearing_deg" in f]
         for r in traj.itertuples(index=False):
             d.add_sample(r.t, r.flight_id, r.x_nm, r.y_nm, r.alt_ft, r.speed_kt, r.fuel_min, r.phase, r.emergency, r.fuel_state)
-        from ..view3d.web import event_rows
-        d.add_events(event_rows(ev))
+        ev = ev.sort_values("t", kind="stable")
+        d.add_events([(float(e.t), e.type, e.flight_id if isinstance(e.flight_id, str) and e.flight_id else None, CM.as_dict(e.data))
+                      for e in ev.itertuples()])
         d.sync_tracks()
         if len(ins):
             for r in ins.sort_values("time", kind="stable").itertuples():

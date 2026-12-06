@@ -126,6 +126,8 @@ def run(source, speed=30, godot=GODOT, start_t=None, godot_args=()):
                 data, clock = source.data, clock_fn(source)
                 t_next = float(data.t0 or 0.0)
                 print(f"godot: next episode '{data.title}'", flush=True)
+            if data.finished and not hasattr(source, "next_episode") and t >= data.t_end + TAIL_S:
+                break                                   # replay (or --once run) shown to the end: close the window
             if data.finished:
                 t_next = min(t_next, data.t_end + TAIL_S)
             elif source.live:
@@ -141,3 +143,43 @@ def run(source, speed=30, godot=GODOT, start_t=None, godot_args=()):
         if proc.poll() is None:
             proc.terminate()
     return 0
+
+
+def record(run_dir, out_mp4=None, speed=60, fps=30, size=(1280, 720), godot=GODOT):
+    """Render a finished run folder to an MP4 video in Godot (the Streamlit replay). Godot's Movie Maker mode draws
+    every frame at a fixed frame rate, however long each frame takes, so the video is smooth. The camera chases one
+    aircraft after another. Writes <run>/replay.mp4 and returns its path; takes about a minute on the RTX 3050."""
+    import tempfile
+
+    import imageio_ffmpeg
+
+    from .viewer.source import ReplaySource
+    run_dir = Path(run_dir)
+    out_mp4 = Path(out_mp4) if out_mp4 else run_dir / "replay.mp4"
+    if not Path(godot).exists():
+        raise FileNotFoundError(f"Godot not found at {godot}. Install Godot 4.7.2 into tools/godot/ (see atc_godot/README.md).")
+    src = ReplaySource(run_dir)
+    data, clock = src.data, clock_fn(src)
+    with tempfile.TemporaryDirectory() as tmp:
+        frames, avi = Path(tmp) / "frames.jsonl", Path(tmp) / "replay.avi"
+        n = int((data.t_end + TAIL_S - data.t0) * fps / speed) + 1
+        with open(frames, "w") as f:
+            for k in range(n):
+                f.write(json.dumps(frame(data, data.t0 + k * speed / fps, clock, speed), separators=(",", ":")) + "\n")
+        log = Path(tmp) / "godot.log"
+        with open(log, "w") as f:               # a file, not a pipe: Godot must never block on its output
+            r = subprocess.run([str(godot), "--path", str(PROJECT), "--resolution", f"{size[0]}x{size[1]}", "--write-movie",
+                                avi.as_posix(), "--fixed-fps", str(fps), "--", f"--play={frames.as_posix()}", "--follow="],
+                               stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT, timeout=1800)
+        text = log.read_text(errors="replace")
+        start = [int(line.split()[1]) for line in text.splitlines() if line.startswith("PLAY_START")]
+        if not avi.exists() or not start:
+            raise RuntimeError(f"Godot did not render the replay (exit {r.returncode}):\n{text[-1500:]}")
+        # the first frames are the terrain loading: start the video where the replay starts
+        r = subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-nostdin", "-y", "-loglevel", "error", "-ss", f"{start[0] / fps:.3f}",
+                            "-i", str(avi), "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "26", "-pix_fmt", "yuv420p",
+                            "-movflags", "+faststart", str(out_mp4)], stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                           timeout=1800)
+        if r.returncode != 0:
+            raise RuntimeError(f"ffmpeg could not encode the replay: {r.stderr[-800:]}")
+    return out_mp4

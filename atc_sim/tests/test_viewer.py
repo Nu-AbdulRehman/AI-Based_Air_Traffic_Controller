@@ -123,10 +123,6 @@ def test_live_run_folder_replays(tmp_path):
     rep = ReplaySource(tmp_path / "run")
     assert set(rep.data.flights) == set(src.data.flights)
     assert rep.data.metrics["landed"] == src.data.metrics["landed"]
-    from atc.view3d.web import build_payload        # 1 s live trace is thinned for the browser page
-    p = build_payload(tmp_path / "run")
-    f = next(iter(p["flights"].values()))
-    assert all(round(b - a, 1) >= 5.0 for a, b in zip(f["t"][:-2], f["t"][1:-1]))
 
 
 # ------------------------------------------------------------------ interventions

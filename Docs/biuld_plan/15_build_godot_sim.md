@@ -125,6 +125,11 @@ CNN/data/sim/
 - The Panda3D desktop simulator (`14_build_desktop_sim.md`) is removed: `python -m atc.viewer` and the Streamlit
   "Open in 3D simulator (Godot)" button always use Godot. Live interventions (the Panda3D Intervene panel) are gone;
   set events up before the run instead.
+- The three.js browser replay is removed too. The Streamlit replay is a video rendered in Godot (`godot_link.record`):
+  Python writes one frame of the run per line, Godot draws line k on frame k in Movie Maker mode (`--write-movie`,
+  fixed 30 fps, chase camera), ffmpeg (`imageio-ffmpeg`) turns the MJPEG AVI into an H.264 MP4. s03 at 60x: 1,173
+  frames, rendered in 44 s. The video is temporary: Streamlit keeps only the latest one in the session's memory
+  and deletes the file at once. A Godot replay window (`--replay`) closes itself at the end.
 - Live runs loop (`LoopSource`, `atc/viewer/source.py`): next seed or same scenario, one run folder per episode;
   `--once` for a single episode. The camera window restarts itself if it is closed.
 

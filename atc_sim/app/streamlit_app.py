@@ -4,6 +4,7 @@ The app only reads run folders and reports; the Run tab starts a run and then re
 import hashlib
 import io
 import json
+import os
 import subprocess
 import sys
 import time
@@ -22,7 +23,8 @@ from atc.rl.env import AtcEnv  # noqa: E402
 from atc.run import run_episode  # noqa: E402
 from atc.scenario_checks import check  # noqa: E402
 from atc.sim.scenario import TrafficDB  # noqa: E402
-from atc.view3d.web import build_html  # noqa: E402
+from atc import godot_link  # noqa: E402
+from atc import godot_camera  # noqa: E402
 from atc.viewer.setup import build_scenario  # noqa: E402
 
 st.set_page_config(page_title="AI ATC: simulation and decision module", layout="wide")
@@ -72,14 +74,17 @@ def run_key(args):
     return hashlib.sha256(json.dumps(args, sort_keys=True, default=str).encode()).hexdigest()[:12]
 
 
-@st.cache_data(show_spinner="Running the simulation...")
+@st.cache_data(show_spinner=False)      # progress shows in the instruction bar instead
 def do_run(args):
     cfg = config_mod.load()
     pol = make(args["policy"], cfg)
     env = AtcEnv(cfg, stage=3, trace_s=5, rule_masks=getattr(pol, "rule_masks", True))
     sc, mod, names = build_scenario(args, cfg)      # shared with the 3D simulator (atc/viewer/setup.py)
     out = RUNS / run_key(args)
-    m, eng = run_episode(env, pol, seed=args.get("seed"), scenario=sc, out=out)
+    try:
+        m, eng = run_episode(env, pol, seed=args.get("seed"), scenario=sc, out=out)    # one episode, never repeats
+    finally:
+        godot_camera.shutdown()     # the live runway camera window closes when the run is done
     note = None
     if args["mode"] == "scenario":
         ok, notes = check(args["scenario"], eng, cfg)
@@ -124,26 +129,42 @@ def viewer_status():
         out = eps[-1].parent
     if (out / "metrics.json").exists():
         st.success(f"3D simulator run saved to `{rel(out)}`.")
-        if st.button("Show this run below", key="show_viewer_run"):
+        if st.button("Show this run below", key="show_viewer_run", disabled=st.session_state.get("running", False)):
             st.session_state["show_run"] = str(out.resolve())
+            st.session_state["running"] = True      # makes its Godot replay video first
             st.session_state.pop("last_args", None)
             st.rerun()
     else:
         st.error(f"The 3D simulator stopped without saving a run (exit code {p.returncode}). See `{rel(ROOT / v['out'] / 'viewer.log')}`.")
 
 
-REPLAY_H = 720
+def has_video(out):
+    v = st.session_state.get("video")
+    return v is not None and v[0] == str(out)
 
 
-@st.cache_data(show_spinner=False)
-def replay_html(out, page_version):
-    """The three.js replay page for one run folder (same folder -> same page, so reruns don't restart it).
-    page_version (the template's mtime) makes an edited template invalidate the cache."""
-    return build_html(out)
+def make_video(out):
+    """Render the run in Godot to a temporary MP4, keep its bytes in this browser session only (the latest run's video;
+    gone when the session ends) and delete the file at once. Nothing is written to the run folder."""
+    import tempfile
+    fd, tmp = tempfile.mkstemp(suffix=".mp4")
+    os.close(fd)
+    try:
+        godot_link.record(out, tmp)
+        st.session_state["video"] = (str(out), Path(tmp).read_bytes())
+    finally:
+        Path(tmp).unlink(missing_ok=True)
 
 
-def replay_version():
-    return (ROOT / "atc" / "view3d" / "static" / "replay.html").stat().st_mtime
+def start_run():
+    st.session_state["running"] = True
+    st.session_state.pop("show_run", None)
+
+
+def render_video(out):
+    """Make the Godot replay video of a run that has none yet (same running step as Run, without the simulation)."""
+    st.session_state["running"] = True
+    st.session_state["render_out"] = out
 
 
 with tab_run:
@@ -161,13 +182,13 @@ with tab_run:
                         airport=AIRPORT, day=int(st.number_input("Day of Dec 2024", 1, 31, 15)),
                         start_h=float(st.slider("Window start (local hour)", 0.0, 23.0, 12.0, 0.5)),
                         n=int(st.slider("Planes", 4, 14, 10)), density=float(st.slider("Density (arrivals/h)", 10.0, 40.0, 25.0)))
-        with st.expander("Block settings (adds a runway block)"):
+        with st.expander("Block settings"):
             if st.checkbox("Add a block"):
                 args["block"] = dict(cls=st.selectbox("Class", ["debris", "ground_vehicle", "aircraft"]),
                                      segment=st.selectbox("Segment", ["threshold", "touchdown", "mid", "far_end"], index=1),
                                      start_s=float(st.number_input("Start (s)", 0, 20000, 1500)), minutes=float(st.slider("Duration (min)", 1.0, 20.0, 5.0)),
-                                     late=st.checkbox("Late block (starts after the next clearance)"))
-        with st.expander("Per-plane overrides (marks the run as modified truth)"):
+                                     late=st.checkbox("Late block", help="Starts after the next clearance."))
+        with st.expander("Per-plane overrides"):
             fl_names = None
             if mode.startswith("Fixed"):
                 import json as _j
@@ -175,13 +196,15 @@ with tab_run:
             if fl_names:
                 if st.checkbox("Force a complication"):
                     args["force"] = dict(flight=st.selectbox("Flight", fl_names), type=st.selectbox("Type", ["engine_out", "fire", "medical", "hydraulic", "nordo", "low_fuel"]),
-                                         onset_s=float(st.number_input("Onset time (s, 0 = at entry)", 0, 20000, 0)))
+                                         onset_s=float(st.number_input("Onset time (s)", 0, 20000, 0, help="0 = at entry.")))
                 if st.checkbox("Override entry fuel"):
                     args["fuel_override"] = dict(flight=st.selectbox("Flight ", fl_names), fuel=float(st.slider("Entry fuel (min)", 20.0, 90.0, 40.0)))
             else:
                 st.caption("Overrides are available for fixed scenarios.")
-        go_run = st.button("Run", type="primary", help="Run the whole episode now and replay it in the browser below.")
-        if st.button("Open in 3D simulator (Godot)", help="Watch the run live at the real ATL airfield (Godot): real terrain, aircraft, "
+        running = st.session_state.get("running", False)
+        st.button("Run", type="primary", help="Run the whole episode once and replay it in the browser below.",
+                  on_click=start_run, disabled=running)
+        if st.button("Open in 3D simulator (Godot)", disabled=running, help="Watch the run live at the real ATL airfield (Godot): real terrain, aircraft, "
                      "runway obstructions, and the real weather and daylight of that December 2024 day. Chase a plane with F. "
                      "A small second window is the live runway camera the CNN looks at. Runs new episodes until you close the "
                      "big window; each episode is saved and the latest can be shown here."):
@@ -190,11 +213,29 @@ with tab_run:
             launch_viewer(["--setup", json.dumps(args), "--out", str(vout)], out=vout)
         viewer_status()
     with main:
-        shown = st.session_state.get("show_run")
-        if go_run:
-            st.session_state.pop("show_run", None)
-            shown = None
-        if shown and not go_run:
+        shown = None if running else st.session_state.get("show_run")
+        shown = shown if shown and has_video(shown) else None   # its video is made in the running step
+        if running:                       # the instruction bar shows the progress; the buttons are disabled meanwhile
+            bar, failed = st.empty(), False
+            try:
+                out = st.session_state.pop("render_out", None) or st.session_state.get("show_run")
+                if not out:
+                    bar.caption(":orange[**Running the simulation...** About a minute with the live runway camera. "
+                                "The buttons come back when it is done.]")
+                    out = do_run(args)[0]
+                    st.session_state["last_args"] = args
+                if not has_video(out):
+                    bar.caption(":orange[**Rendering the replay video in Godot...** A Godot window opens and closes by "
+                                "itself (about a minute).]")
+                    make_video(out)
+            except Exception as e:
+                failed = True
+                st.exception(e)
+            finally:
+                st.session_state["running"] = False
+            if not failed:
+                st.rerun()
+        if shown:
             out = shown
             with open(Path(out) / "metrics.json") as f:
                 m = json.load(f)
@@ -203,10 +244,11 @@ with tab_run:
             modified, note = bool(run_info.get("modified_truth")), None
             st.caption(f"Run from the 3D simulator: `{rel(out)}`"
                        + (f" · {len(run_info.get('interventions', []))} live interventions" if run_info.get("interventions") else ""))
-        if shown or go_run or st.session_state.get("last_args") == args:
+        if shown or (not running and st.session_state.get("last_args") == args):
             if not shown:
-                st.session_state["last_args"] = args
-                out, m, modified, note, names = do_run(args)
+                out, m, modified, note, names = do_run(args)            # cached: instant
+            st.caption("Replay video rendered in Godot at 60× (1 s of video = 1 min of simulation); the camera follows one "
+                       "aircraft after another. Use the player to pause or jump.")
             if modified:
                 st.warning("modified truth: the setup was changed, so flights no longer land at their real arrival times and the solvability check is skipped.")
             c = st.columns(6)
@@ -218,10 +260,12 @@ with tab_run:
             c[5].metric("Mean delay (min)", f"{m['delay_mean_min']:.1f}")
             if note is not None:
                 (st.success if note["passed"] else st.error)(f"Scenario pass condition: {'PASS' if note['passed'] else 'FAIL'}  {' '.join(note['notes'])}")
-            st.caption("3D replay: plays in the browser (default 30×, up to 120×). Click a plane, its label or a traffic row for its HUD; "
-                       "space = play / pause, ← / → = 30 s.")
-            st.iframe(replay_html(out, replay_version()), height=REPLAY_H)
-            if st.button("Open this replay in the 3D simulator (Godot)", help="Same replay at the real ATL airfield with real weather."):
+            if has_video(out):
+                st.video(st.session_state["video"][1], format="video/mp4")
+            else:
+                st.button("Render the replay video", disabled=running, on_click=render_video, args=(out,),
+                          help="Draws this run in Godot as a temporary video (about a minute).")
+            if st.button("Open this replay in the 3D simulator (Godot)", disabled=running, help="Same replay at the real ATL airfield with real weather."):
                 launch_viewer(["--replay", str(out)])
             t1, t2, t3, t4 = st.tabs(["Instruction log", "Landings", "Events", "Reward terms"])
             ins = pd.read_csv(Path(out) / "instructions.csv")

@@ -32,7 +32,8 @@ true runway state --> Godot renders 4 camera zones --> CNN (GPU) --> tracker ---
 | `bb2dff42` | Phase 6: CNN fine-tuned on Godot patches; CV source `godot_cnn` |
 | `d059b86f` | Both predictors live in the simulator; Godot live camera (`godot_cnn_live`) is the default |
 | `2a7f613c` | Live runs loop forever; CNN on the GPU; this handoff |
-| (next) | Panda3D desktop simulator removed: Godot is the only 3D simulator (CLI and Streamlit) |
+| `ea4ad852` | Panda3D desktop simulator removed: Godot is the only 3D simulator (CLI and Streamlit) |
+| (next) | Streamlit Run: one episode, progress in the instruction bar, buttons disabled while running; replay is a Godot-rendered video (three.js replay removed); Godot replay window closes at the end |
 
 Also pushed to `origin/dev-Abdul` (`ee948fe4`): `CNN/model.py` takes `pool="avg"` (default) or `pool="max"`. The
 fine-tuned `best.pt` needs `pool="max"`. Max pooling has no weights, so loading it with the wrong pooling gives no error,

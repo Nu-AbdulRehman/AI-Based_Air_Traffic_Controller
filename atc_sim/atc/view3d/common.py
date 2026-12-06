@@ -1,5 +1,4 @@
-"""Shared logic of both 3D views (14 section 3, decision 6): the browser replay (web.py + replay.html) and the
-desktop viewer (atc/viewer). Display constants, the distance warp, status tags, how events resolve a flight,
+"""Shared run logic for the Godot 3D simulator (atc/viewer, atc/godot_link.py). Display constants, the distance warp, status tags, how events resolve a flight,
 runway windows and the per-flight track that turns 1-5 s samples into smooth positions.
 
 Frames: the sim frame is x east (runway from x = 0 to x = RUNWAY_LEN), y north, altitude in ft.

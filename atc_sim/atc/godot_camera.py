@@ -90,3 +90,11 @@ def get():
     if _camera is None or _camera.proc.poll() is not None or _camera.conn.fileno() == -1:
         _camera = Camera()
     return _camera
+
+
+def shutdown():
+    """Close the camera window if one is open (one-off runs: the Streamlit Run button). The next use starts a new one."""
+    global _camera
+    if _camera is not None:
+        _camera.close()
+        _camera = None

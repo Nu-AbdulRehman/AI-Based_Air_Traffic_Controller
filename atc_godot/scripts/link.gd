@@ -26,7 +26,31 @@ func connect_to(port: int) -> void:
 	started = true
 
 
+var lines: PackedStringArray = []            # play_file: one frame per line, one line per rendered frame
+var line_i := 0
+
+
+func play_file(path: String) -> void:
+	"""Video mode (godot --write-movie): draw line k of the file on frame k, then quit. Prints the frame the replay
+	starts on, so Python can cut the terrain-loading frames off the video."""
+	lines = FileAccess.get_file_as_string(path).strip_edges().split("\n")
+	print("PLAY_START %d" % Engine.get_frames_drawn())
+
+
 func _process(dt: float) -> void:
+	if not lines.is_empty():
+		if line_i >= lines.size():
+			get_tree().quit()
+			return
+		var parsed = JSON.parse_string(lines[line_i])
+		line_i += 1
+		if parsed is Dictionary:
+			msg = parsed
+			apply_state()
+			for ac in planes.values():            # every frame is exact: no easing between frames
+				ac.set_meta("snap", true)
+			smooth(dt)
+		return
 	if not started:
 		return
 	tcp.poll()

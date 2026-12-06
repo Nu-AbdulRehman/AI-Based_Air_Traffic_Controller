@@ -43,9 +43,12 @@ scenario is built (`data/arrivals_dec.parquet` carries the inputs; rebuild it wi
 - **Watch the AI learn:** `python -m atc.viewer --train` starts PPO training from zero in the background and flies one
   episode at a time with the newest snapshot (`--watch-training DIR` for a training started with
   `python -m atc.rl.train --all-stages --live DIR`). It never touches the installed model in `models/ppo/`.
-- **From the dashboard:** Simulation tab → set up the run → "Open in 3D simulator (Godot)" starts it with that setup;
-  "Show this run below" loads the latest saved episode. Under a browser replay, "Open this replay in the 3D simulator
-  (Godot)" replays it there. The windows open on the computer that runs Streamlit.
+- **From the dashboard:** Simulation tab → set up the run → "Run" simulates one episode and shows it as a video
+  rendered in Godot (60×; a Godot window opens and closes by itself while it renders, about a minute). The video is
+  temporary: only the latest one is kept, in the browser session's memory, and nothing is written to the run folder. "Open in 3D simulator (Godot)" starts the endless live run with that setup; "Show this run below"
+  loads the latest saved episode (and renders its video). "Open this replay in the 3D simulator (Godot)" plays a run
+  in the Godot window, which closes at the end. The windows open on the computer that runs Streamlit.
+  The video needs ffmpeg from `imageio-ffmpeg` (`requirements.txt`).
 
 ## What exists
 | Part | Where |
@@ -57,7 +60,7 @@ scenario is built (`data/arrivals_dec.parquet` carries the inputs; rebuild it wi
 | PPO training / evaluation | `atc/rl/train.py`, `atc/rl/evaluate.py` |
 | Controllers: PPO, rule-based, hold-everyone, random, null | `atc/controllers/` |
 | Formatter (ICAO text + rationale), run recorder | `atc/formatter.py`, `atc/recorder.py` |
-| 3D replay in the browser (three.js) + Streamlit app | `atc/view3d/`, `app/streamlit_app.py` |
+| Streamlit app (Godot replay video, results tables) | `app/streamlit_app.py`, `atc/godot_link.py` (`record`) |
 | 3D simulator (Godot renderer, live camera), shared display logic | `atc/viewer/`, `atc/godot_link.py`, `atc/godot_camera.py`, `atc_godot/`, `atc/view3d/common.py`, `atc/episode.py` |
 | 17 scenarios + pass conditions | `config/scenarios/`, `atc/scenario_checks.py` |
 

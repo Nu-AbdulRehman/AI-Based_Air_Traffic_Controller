@@ -83,16 +83,20 @@ func _ready() -> void:
 	add_child(layer)
 
 	var args := cli_args()
-	if args.has("link"):
+	if args.has("link") or args.has("play"):
 		link = Node.new()
 		link.set_script(load("res://scripts/link.gd"))
 		link.world = self
+		link.process_priority = -1             # planes move before the chase camera, so it is not one frame behind
 		add_child(link)
 		while not terrain.ready_done:
 			await get_tree().process_frame
 		if args.has("wx"):
 			link.pinned_wx = String(args["wx"]).replace("T", " ")
-		link.connect_to(int(args["link"]))
+		if args.has("play"):                   # video of a finished run (atc/godot_link.py record, --write-movie)
+			link.play_file(String(args["play"]))
+		else:
+			link.connect_to(int(args["link"]))
 		if args.has("view"):
 			set_view(args["view"])
 		if args.has("follow"):                 # chase this aircraft (or the first one) once it exists
@@ -259,6 +263,9 @@ func _process(dt: float) -> void:
 	if clock_running:
 		sky.set_time(sky.hour + dt * 0.25)           # 1 real second = 15 sim minutes
 	if link != null:
+		if not link.lines.is_empty():          # recording a video: no key hints
+			hud.text = link.hud_text()
+			return
 		hud.text = link.hud_text() + "\nF chase next aircraft" + (" (" + follow + ")" if follow != "" else "") + "   1-4 views   WASD/QE move (Shift fast)   right-drag look"
 		return
 	hud.text = sky.clock_text() + "\n[ ] time   T run clock   1-4 views   WASD/QE move (Shift fast)   right-drag look"
