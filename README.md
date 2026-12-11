@@ -19,13 +19,30 @@ Fall 2026), not an operational system.
 
 ## How the parts fit together
 
+
+```mermaid
+flowchart TD
+    A["Real BTS Arrivals"] --> B["Regression Model"]
+    B --> C["Predicted ETAs<br/>P10 / P50 / P90"]
+
+    D["Runway Camera"] --> E["CNN Model"]
+    E --> F["Clear / Blocked<br/>per Runway Zone"]
+
+    G["Simulator"] --> H["Aircraft State<br/>Position, Speed, Fuel, Emergency"]
+
+    C --> I["Observation"]
+    F --> I
+    H --> I
+
+    I --> J["PPO Controller<br/>+ Safety Masks"]
+    J --> K["ATC Instruction"]
+
+    K --> L["Simulated Pilots"]
+    L --> M["Actual Simulation Outcome"]
+    M --> N["Reward / Feedback"]
+    N --> J
 ```
- real BTS arrivals ──> Regression ──> predicted ETAs (P10/P50/P90) ──┐
- runway camera ──────> CNN ─────────> clear / blocked per runway zone ─┼──> observation ──> PPO + safety masks ──> instruction
- simulator ──────────> aircraft state (position, speed, fuel, emergency) ┘                                            │
-      ▲                                                                                                               │
-      └──────────────────────────── simulated pilots follow the instruction; reward from what really happens ─────────┘
-```
+
 
 Every 15 simulated seconds the controller reads the predictions, the camera's answer and the state of each aircraft,
 and gives each aircraft one instruction, written as an ICAO-style line (e.g. `DL123, reduce speed to 170 knots`).
